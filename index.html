@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Prise de masse</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="icone/icone-192.png">
+<link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+<meta name="theme-color" content="#181614">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Prise de masse">
+<link rel="preload" href="vendor/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="ouverture"><svg viewBox="0 0 1024 1024" aria-hidden="true"><g fill="#181614" transform="translate(512 512) rotate(45) scale(0.86) translate(-512 -512)"><rect x="362" y="0" width="68" height="260" rx="34"/><rect x="478" y="0" width="68" height="260" rx="34"/><rect x="594" y="0" width="68" height="260" rx="34"/><path d="M362 190H662V262C662 346 612 392 552 404V1002A40 40 0 0 1 472 1002V404C412 392 362 346 362 262Z"/><rect class="d1" x="347.0" y="452" width="330" height="74" rx="22"/><rect class="d2" x="242.0" y="538" width="540" height="116" rx="22"/><rect class="d3" x="242.0" y="786" width="540" height="116" rx="22"/><rect class="d4" x="347.0" y="914" width="330" height="74" rx="22"/></g></svg><b>Prise de masse</b></div>
+<div id="app"><main class="attente"><h1>Prise de masse</h1><p></p></main></div>
+<form id="porte" hidden><h1>Prise de masse</h1>
+<label for="po-m">E-mail<input id="po-m" type="email" autocomplete="username" required></label>
+<label for="po-p">Mot de passe<input id="po-p" type="password" autocomplete="current-password" required></label>
+<button class="b fort" id="po-ok">Me connecter</button><p id="po-e" class="rate" role="alert"></p></form>
+<div id="note" role="status" hidden></div>
+<input id="fichier" type="file" accept="image/*" hidden>
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="data.js"></script>
+<script src="corps.js"></script>
+<script src="programme.js"></script>
+<script src="machines.js"></script>
+<script src="base.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

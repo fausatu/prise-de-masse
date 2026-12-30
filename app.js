@@ -1,0 +1,377 @@
+{
+/* ---------- outils ---------- */
+const $ = (s) => document.querySelector(s), app = $('#app');
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const p2 = (n) => String(n).padStart(2, '0'), hm = (m) => p2(Math.floor(m / 60) % 24) + ':' + p2(m % 60);
+const cle = (d) => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+const jour = (k) => { const [a, m, j] = k.split('-').map(Number); return new Date(a, m - 1, j, 12); };
+const plusJ = (k, n) => { const d = jour(k); d.setDate(d.getDate() + n); return cle(d); };
+const ecart = (a, b) => Math.round((jour(b) - jour(a)) / 864e5);
+const JS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'], MS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const nomJ = (k) => JS[jour(k).getDay()], dateC = (k) => { const d = jour(k); return (d.getDate() === 1 ? '1er' : d.getDate()) + ' ' + MS[d.getMonth()]; };
+const lundi = (k) => plusJ(k, -((jour(k).getDay() + 6) % 7));
+const eur = (n) => n.toFixed(2).replace('.', ',') + ' €';
+// La journée change à 4 h du matin, pour les dîners tardifs
+const auj = () => cle(new Date(Date.now() - 4 * 36e5));
+const mnt = () => { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return m < 240 ? m + 1440 : m; };
+const trait = (d, s = 24, w = 2.4) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const IC = { plus: 'M5 12h14M12 5v14', moins: 'M5 12h14', ok: 'M5 12.5l4.5 4.5L19 7.5', gauche: 'M15 5l-7 7 7 7', droite: 'M9 5l7 7-7 7', non: 'M5 5l14 14M19 5L5 19', coeur: 'M12 20.5C5 15.5 2.8 11.8 2.8 8.6 2.8 5.8 4.9 4 7.2 4c2 0 3.7 1.1 4.8 3 1.1-1.9 2.8-3 4.8-3 2.3 0 4.4 1.8 4.4 4.6 0 3.2-2.2 6.9-9.2 11.9z', heure: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2', poids: 'M8 12h8M5.5 7v10M8 6v12M16 6v12M18.5 7v10M3 10.5v3M21 10.5v3' };
+const rond = (ic, a, lab, v = '') => `<button class="rond" data-a="${a}" data-v="${esc(v)}" aria-label="${esc(lab)}">${trait(IC[ic])}</button>`;
+const bt = (t, a, v = '', c = '', x = '') => `<button class="b ${c}" data-a="${a}" data-v="${esc(v)}" ${x}>${t}</button>`;
+const coche = `<span class="ok">${trait(IC.ok, 16, 4)}</span>`;
+let tNote; const note = (t) => { const n = $('#note'); n.textContent = t; n.hidden = false; clearTimeout(tNote); tNote = setTimeout(() => { n.hidden = true; }, 3500); };
+
+/* ---------- données enregistrées : D[id] = un document ---------- */
+const B = window.BASE, ref = B.ref, assets = B.assets; let D = {}, pret = false;
+const file = {}, enCours = {};
+const lis = (id) => D[id] || {};
+async function vide(id) {
+  if (enCours[id]) return; enCours[id] = true;
+  while (id in file) {
+    const v = file[id]; delete file[id];
+    for (let i = 0; ; i++) {
+      try { v === null ? await ref(id).delete() : await ref(id).set(v); break; }
+      catch (e) { if (i < 2) { await new Promise((r) => setTimeout(r, 700 + Math.random() * 900)); continue; } note('Pas enregistré. Vérifie ta connexion et réessaie.'); console.error(e); break; }
+    }
+  }
+  enCours[id] = false;
+}
+function garde(id, v) {
+  if (v === null) delete D[id]; else D[id] = JSON.parse(JSON.stringify(v));
+  cache.k = '';
+  file[id] = v === null ? null : D[id]; vide(id); if (id !== 'budget') rappelle();
+}
+const modif = (id, f) => { const o = JSON.parse(JSON.stringify(lis(id))); f(o); garde(id, o); };
+const R = () => ({ obj: [], n: 3, niv: 1, mat: ['elastique', 'sac'], pd: 450, dej: 750, st: {}, kg: {}, ...lis('reglages') });
+const J = (k) => ({ m: {}, ...lis('j-' + k) });
+
+/* ---------- plats ---------- */
+const perso = () => Object.keys(D).filter((k) => k.startsWith('pl-')).map((k) => ({ q: [], e: [], i: [], o: '50% 50%', t: 'aime', ...D[k], id: k }));
+const tous = () => [...PLATS, ...perso()], plat = (id) => tous().find((p) => p.id === id);
+const ASSIETTE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><path fill="#57514b" d="M0 0h80v80H0z"/><circle cx="40" cy="40" r="28" fill="#fff"/><circle cx="40" cy="40" r="19" fill="none" stroke="#beb6ac" stroke-width="2"/></svg>');
+const img = (p) => p.photo ? B.photo(p.photo) || ASSIETTE : p.id.startsWith('pl-') ? ASSIETTE : 'img/' + p.id + '.jpg';
+const im = (p, c = '') => `<img ${c} src="${esc(img(p))}" alt="" style="object-position:${esc(p.o)}">`;
+const statut = (p) => R().st[p.id] || p.t;
+// Jours de retour tardif, jours fériés et heures de retour : dans la base, jamais dans le code
+const H = () => ({ tard: [], ferie: [], tot: 1080, soir: 1260, ...lis('horaires') });
+const tard = (k) => H().tard.includes(k), maison = (k) => H().ferie.includes(k) || [0, 6].includes(jour(k).getDay());
+const retour = (k) => J(k).ret ?? (tard(k) ? H().soir : H().tot);
+
+// Le menu avance jour après jour depuis une date fixe : il évite les plats des derniers repas
+const DEBUT = '2026-12-28', cache = { k: '', j: [] };
+function menu(k) {
+  const n = Math.max(0, ecart(DEBUT, k)), sig = JSON.stringify([R().st, perso().map((p) => [p.id, p.s, p.m])]);
+  if (cache.k !== sig) { cache.k = sig; cache.j = []; cache.vu = {}; }
+  const pool = (s) => { const a = tous().filter((p) => p.s.includes(s) && statut(p) === 'aime'); return a.length ? a : PLATS.filter((p) => p.s.includes(s) && p.t === 'aime'); };
+  const P = { p: pool('p'), r: pool('r'), g: pool('g') };
+  for (let i = cache.j.length; i <= n; i++) {
+    const kk = plusJ(DEBUT, i), o = {};
+    const prend = (s, f, x) => { let l = P[s].filter(f); if (!l.length) l = P[s]; const c = l.map((p, z) => [p, (cache.vu[p.id] ?? -99 + ((z * 7) % 5))]).sort((a, b) => a[1] - b[1])[0][0]; cache.vu[c.id] = i + x; return c.id; };
+    o.pd = prend('p', (p) => maison(kk) || p.m <= 10, 0); o.dej = prend('r', () => true, 0.1); o.grig = prend('g', (p) => p.id !== o.pd, 0.2);
+    o.din = prend('r', (p) => p.id !== o.dej && (!tard(kk) || p.m <= 15), 0.3); cache.j.push(o);
+  }
+  return cache.j[n];
+}
+const NS = { pd: 'Petit déj', dej: 'Déjeuner', din: 'Dîner', grig: 'Je grignote' }, TROIS = ['pd', 'dej', 'din'];
+const CMD = { id: 'cmd', n: 'Commandé', m: 0, q: [], e: [], i: [], o: '50% 50%' };
+const repas = (k, s) => { const m = J(k).m[s] || {}, id = m.p || menu(k)[s]; return { p: id === 'cmd' ? { ...CMD } : plat(id) || plat(menu(k)[s]), ok: !!m.ok }; };
+// Le plat retenu et 3 autres, dans un ordre fixe : on voit lequel est pris
+const options = (k, s) => {
+  const pris = repas(k, s).p.id, base = menu(k)[s], jour3 = ['pd', 'dej', 'din', 'grig'].filter((x) => x !== s).map((x) => repas(k, x).p.id), c = { pd: 'p', grig: 'g' }[s] || 'r';
+  const l = tous().filter((p) => statut(p) === 'aime' && p.s.includes(c) && p.id !== base && !jour3.includes(p.id) && (s !== 'din' || !tard(k) || p.m <= 15)), d = Math.max(0, ecart(DEBUT, k)) * 3;
+  const o = [base, ...l.map((_, i) => l[(i + d) % l.length].id)].slice(0, 5); if (pris !== 'cmd' && !o.includes(pris)) o[0] = pris;
+  return o;
+};
+const rangee = (k, s) => { const r = repas(k, s); return r.ok || k < auj() ? '' : `<div class="choisis" role="radiogroup" aria-label="${NS[s]}">${options(k, s).map((id) => { const p = plat(id), on = id === r.p.id; return `<button role="radio" aria-checked="${on}" aria-label="${esc(p.n)}" data-a="choisis" data-v="${k}|${s}|${id}">${im(p)}</button>`; }).join('')}</div>`; };
+const imR = (p) => p.id === 'cmd' ? '<img src="img/fri.jpg" alt="" style="object-position:70% 50%">' : im(p);
+const poseRepas = (k, s, v) => modif('j-' + k, (o) => { o.m = o.m || {}; o.m[s] = { ...(o.m[s] || {}), ...v }; });
+
+/* ---------- séances ---------- */
+const series = () => seriesDe(R()), duree = (j) => dureePour(j, R());
+function semaine(l) {
+  const js = [...Array(7)].map((_, i) => plusJ(l, i)), n = R().n; let c = js.map((_, i) => i).filter((i) => !tard(js[i])); if (!c.length) return {};
+  let best = null; const essai = (a, i) => {
+    if (a.length === Math.min(n, c.length)) { const g = a.map((x, z) => (z ? x - a[z - 1] : x + 7 - a[a.length - 1])), s = Math.min(...g) * 10 - g.reduce((q, x) => q + x * x, 0) / 10; if (!best || s > best.s) best = { s, a: [...a] }; return; }
+    for (; i < c.length; i++) essai([...a, c[i]], i + 1);
+  }; essai([], 0);
+  const base = Math.max(0, Math.round(ecart('2026-12-28', l) / 7)) * best.a.length, o = {}; best.a.forEach((i, z) => { o[js[i]] = (base + z) % n; }); return o;
+}
+const seance = (k) => { const s = J(k).s; return s ? (s.v === 2 ? s.j : 0) : semaine(lundi(k))[k]; }, faite = (k) => !!J(k).s;
+const heureS = (k) => maison(k) ? 1110 : Math.max(1110, retour(k) + 20);
+const heure = (k, s) => s === 'pd' ? R().pd : s === 'dej' ? R().dej : s === 'grig' ? (maison(k) ? 990 : retour(k) + 10) : seance(k) != null ? heureS(k) + duree(seance(k)) + 5 : maison(k) ? 1170 : retour(k) + 10;
+const peint = (z) => { const l = z.map((x) => (x === 'br' ? 'bi' : x)); return CORPS_SVG.replace(/class="z z-(\w+)"/g, (m, x) => (l.includes(x) ? `class="z on"` : m)); };
+
+/* ---------- navigation ---------- */
+const mqO = matchMedia('(min-width: 1000px)'), ordi = () => mqO.matches; mqO.addEventListener('change', () => pret && dessine());
+const taille = () => { const z = ordi() ? Math.max(0.7, Math.min(1.5, innerWidth / 1440, innerHeight / 900)) : 1, s = app.style; if (z === 1) { s.zoom = ''; s.removeProperty('--vh'); s.removeProperty('--vw'); } else { s.zoom = z; s.setProperty('--vh', innerHeight / z / 100 + 'px'); s.setProperty('--vw', document.documentElement.clientWidth / z / 100 + 'px'); } };
+addEventListener('resize', taille); taille();
+let V = { v: 'jour' }; const pile = [];
+const va = (v, o = {}) => { pile.push(V); if (pile.length > 30) pile.shift(); V = { v, ...o }; dessine(); scrollTo(0, 0); };
+const retourne = () => { V = pile.pop() || { v: 'jour' }; dessine(); scrollTo(0, 0); };
+const nav = (on) => `<nav aria-label="Pages">${[['jour', 'Jour'], ['seance', 'Séance'], ...(ordi() ? [['plats', 'Plats']] : []), ['semaine', 'Semaine'], ['courses', 'Courses'], ['photos', 'Photos']].map(([v, t]) => `<button data-a="nav" data-v="${v}" ${v === on ? 'aria-current="page"' : ''}>${t}</button>`).join('')}${ordi() ? rond('heure', 'va', 'Mes heures', 'heures') : ''}</nav>`;
+const deuxH = (k) => ordi() ? `<p>${dateC(k)}</p>` : rond('coeur', 'va', 'Mes plats', 'plats') + rond('heure', 'va', 'Mes heures', 'heures');
+const rep = (k, s) => { const r = repas(k, s), sauté = k > (R().depuis || '') && (!r.ok && k === auj() && s !== 'din' && mnt() > heure(k, s) + 150 || !r.ok && k < auj()); return `<button class="repas ${r.ok ? 'mange' : ''}" data-a="plat" data-v="${k}|${s}" aria-label="${NS[s]}, ${esc(r.p.n)}${r.ok ? ', mangé' : ''}"><span class="im">${imR(r.p)}${r.ok ? coche : ''}</span><span><h3>${NS[s]}</h3><p ${sauté ? 'class="rate"' : ''}>${sauté ? 'Sauté' : esc(r.p.n)}</p></span></button>`; };
+
+/* ---------- pages ---------- */
+const P = {};
+P.jour = () => {
+  const k = V.k || auj(), a = k === auj(), t = a ? mnt() : k < auj() ? 9999 : 0, sc = seance(k), aFaire = sc != null && !faite(k);
+  const reste = TROIS.filter((s) => !repas(k, s).ok); let s = reste.find((x) => x === 'din' || t < heure(k, x) + 150), saute = null;
+  if (a && k > (R().depuis || '')) saute = reste.find((x) => x !== 'din' && t >= heure(k, x) + 150 && t < heure(k, x) + 330 && t < heure(k, s || 'din') - 60);
+  const tete = `<div class="tete">${V.k ? rond('gauche', 'retour', 'Retour') : ''}<h1>${nomJ(k)}</h1>${deuxH(k)}</div>`, titre = (l, c = '') => `<div class="ligne"><p class="${c}">${l}</p>${ordi() ? '' : `<p>${dateC(k)}</p>`}</div>`;
+  const autres = (x) => `<div class="duo">${TROIS.filter((y) => y !== x).map((y) => rep(k, y)).join('')}</div>`;
+  const grig = repas(k, 'grig'), nc = liste().l.length;
+  const extra = `<div class="duo"><button class="mini" data-a="plat" data-v="${k}|grig"><h3>Je grignote</h3><p>${grig.ok ? 'Mangé' : esc(grig.p.n)}</p></button>${phDue(k) ? `<button class="mini" data-a="va" data-v="prendre"><h3>Ma photo</h3><p>À prendre</p></button>` : `<button class="mini" data-a="nav" data-v="courses"><h3>Courses</h3><p>${nc ? nc + ' produit' + (nc > 1 ? 's' : '') : 'Rien à prendre'}</p></button>`}</div>`;
+  if (!s && !aFaire) { const d = plusJ(k, 1), r = repas(d, 'pd'); return ['jour', tete + titre(k < auj() ? 'Journée finie' : "C'est fait") + `<div class="duree"><p class="geant">3</p><p class="unite">repas mangés</p></div><div class="duo">${TROIS.map((y) => rep(k, y)).join('')}</div>` + `<button class="plat" data-a="plat" data-v="${d}|pd">${imR(r.p)}<span class="et"><h2>${esc(r.p.n)}</h2><p>Demain, petit déj</p></span></button>`, 1]; }
+  if (saute) { const q = repas(k, 'grig').ok ? plat('om') : repas(k, 'grig').p; const p = q.m <= 10 ? q : plat('yo'); return ['jour', tete + titre(NS[saute] + ' sauté', 'rate') + `<div class="duree"><p class="geant">${p.m}</p><p class="unite">minutes</p></div>` + autres(saute) + `<button class="plat" data-a="rattrape" data-v="${saute}|${p.id}">${im(p)}<span class="et"><h2>${esc(p.n)}</h2><p>Pour rattraper</p></span></button><div class="boutons">${bt('Je mange ça', 'rattrape', saute + '|' + p.id, 'fort')}${bt("J'ai déjà mangé", 'mange', k + '|' + saute)}</div>`, 1]; }
+  s = s || 'din'; const r = repas(k, s), soir = s === 'din';
+  if (soir) {
+    const chez = maison(k), pm = `<div class="pm">${rond('plus', 'ret', 'Rentrer 10 minutes plus tard', k + '|10')}${rond('moins', 'ret', 'Rentrer 10 minutes plus tôt', k + '|-10')}</div>`;
+    const h = chez ? titre(sc == null ? 'Pas de séance' : faite(k) ? 'Séance faite' : 'Séance à') + `<p class="geant">${sc != null && !faite(k) ? hm(heureS(k)) : hm(heure(k, 'din')) }</p>` : titre(tard(k) && J(k).ret == null ? 'À la maison au plus tard à' : 'À la maison à') + `<div class="duree"><p class="geant">${hm(retour(k))}</p>${pm}</div>`;
+    const cmd = r.p.id === 'cmd', bs = r.ok ? '' : cmd ? bt("J'ai mangé", 'mange', k + '|din', 'fort') + bt('Annuler', 'sansCmd', k) : bt('Je cuisine', 'plat', k + '|din', 'fort') + bt('Je commande', 'cmd', k) + bt('Flemme', 'flemme', k + '|din');
+    const h2 = chez && (sc == null || faite(k)) ? h.replace(/(<p class="">)[^<]*/, `$1${sc == null ? 'Pas de séance, dîner à' : 'Séance faite, dîner à'}`) : h;
+    if (aFaire && k >= auj()) return ['jour', tete + h2 + autres('din') + extra + `<div class="plat soir"><img class="nb" src="img/halt.jpg" alt=""><button class="seance" data-a="seance" data-v="${k}"><p class="t">${hm(heureS(k))}</p><h2>Séance</h2><p>${programme(R())[sc][0]}</p></button><button class="et" data-a="plat" data-v="${k}|din"><h3>Dîner</h3><p class="petit">${esc(r.p.n)}${r.ok ? ', mangé' : r.p.m ? ', ' + r.p.m + ' min' : ''}</p></button>${imR(r.p).replace('<img', `<img class="diner" data-a="plat" data-v="${k}|din"`)}</div><div class="boutons">${bt("Je m'entraîne", 'seance', k, 'fort')}${bt("J'ai la flemme", 'flemme', k + '|din')}</div>`, 1];
+    return ['jour', tete + h2 + autres('din') + extra + `<button class="plat" data-a="plat" data-v="${k}|din">${imR(r.p)}<span class="et"><h2>${esc(r.p.n)}</h2><p>Dîner${r.ok ? ', mangé' : r.p.m ? ', ' + r.p.m + ' minutes' : ''}</p></span></button>${rangee(k, 'din')}<div class="boutons">${bs}</div>`, 1];
+  }
+  return ['jour', tete + titre(NS[s] + ' prêt en') + `<div class="duree"><p class="geant">${r.p.m}</p><p class="unite">minutes</p></div>` + autres(s) + `<button class="plat" data-a="plat" data-v="${k}|${s}">${imR(r.p)}<span class="et"><h2>${esc(r.p.n)}</h2><p>${NS[s]}</p></span></button>${rangee(k, s)}<div class="boutons">${r.p.id === 'cmd' ? bt("J'ai mangé", 'mange', k + '|' + s, 'fort') : bt('Je cuisine', 'plat', k + '|' + s, 'fort')}${bt("J'ai la flemme", 'flemme', k + '|' + s)}</div>`, 1];
+};
+P.plat = () => {
+  const r = V.k ? repas(V.k, V.s) : null, p = V.id ? plat(V.id) : r.p; if (!p) return P.plats();
+  const f = V.f || [], st = statut(p), fut = V.k && V.k > auj();
+  return ['jour', `<div class="haut">${imR(p)}${ordi() ? '' : rond('gauche', 'retour', 'Retour')}</div>${V.k ? rangee(V.k, V.s) : ''}${ordi() ? `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1>${esc(p.n)}</h1></div>` : `<h1>${esc(p.n)}</h1>`}` + (p.id === 'cmd' ? '' : `<div class="recette"><div><p class="geant">${p.m}</p><p class="unite">minutes</p></div><ul>${p.q.map((q) => `<li>${esc(q)}</li>`).join('')}</ul></div><div class="etapes">${p.e.map((e, i) => `<button class="etape" data-a="etape" data-v="${i}" aria-pressed="${!!f[i]}"><span class="t">${i + 1}</span>${esc(e)}</button>`).join('')}</div>`) +
+    `<div class="boutons bas">${V.k ? (r.ok ? bt('Finalement non', 'pasmange', V.k + '|' + V.s) : (fut ? '' : bt("J'ai mangé", 'mange', V.k + '|' + V.s, 'fort')) + bt('Autre plat', 'flemme', V.k + '|' + V.s + '|tout')) : st === 'jamais' ? bt('Remettre', 'st', p.id + '|' + (p.t === 'gouter' ? 'gouter' : 'aime'), 'fort') : bt('Je le veux ce soir', 'cesoir', p.id, 'fort') + bt('Plus jamais', 'st', p.id + '|jamais')}</div>` + (p.id.startsWith('pl-') && !V.k ? bt('Supprimer ce plat', 'suppPlat', p.id) : ''), 1];
+};
+const choixFlemme = () => { const s = V.s === 'pd' ? 'p' : V.s === 'grig' ? 'g' : 'r', b = tous().filter((p) => statut(p) === 'aime' && p.id !== repas(V.k, V.s).p.id); let l = V.tout ? b.filter((p) => p.s.includes(s)) : b.filter((p) => p.m <= 10); return (l.length ? l : b).sort((a, z) => (z.s.includes(s) - a.s.includes(s)) || a.m - z.m); };
+P.flemme = () => {
+  const l = choixFlemme(), p = l[(V.i || 0) % l.length];
+  return ['jour', `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1>${V.tout ? 'Autre plat' : "J'ai la flemme"}</h1></div><div class="duree"><p class="geant">${p.m}</p><p class="unite">minutes</p></div><button class="plat" data-a="voir" data-v="${p.id}">${im(p)}<span class="et"><h2>${esc(p.n)}</h2><p>${esc(p.q.join(', '))}</p></span></button><div class="boutons">${ordi() ? bt('Un autre plat', 'suivant') : rond('non', 'suivant', 'Un autre plat').replace('class="rond"', 'class="b" style="flex:0 0 64px;display:grid;place-items:center"')}${V.s !== 'pd' && V.s !== 'grig' ? bt('Je commande', 'cmd', V.k + '|' + V.s) : ''}${bt('Je fais ça', 'prends', p.id, 'fort')}</div>`, 1];
+};
+P.plats = () => {
+  const g = V.g || 'aime', l = tous().filter((p) => g === 'gouter' ? ['gouter', 'essai', 'avis'].includes(statut(p)) : statut(p) === g).sort((a, b) => (b.f || 0) - (a.f || 0));
+  return ['jour', `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1>Mes plats</h1></div><div class="onglets">${[['aime', "J'aime"], ['gouter', 'À goûter'], ['jamais', 'Jamais']].map(([v, t]) => `<button data-a="onglet" data-v="${v}" aria-pressed="${v === g}">${t}</button>`).join('')}</div><div class="grille">${g === 'jamais' ? '<div class="vide"><h3>Saumon</h3></div>' : ''}${l.map((p) => `<button class="tuile" data-a="${g === 'gouter' ? 'gout' : 'voir'}" data-v="${p.id}">${im(p)}${g === 'gouter' && statut(p) !== 'gouter' ? '<span class="tag">Prévu</span>' : p.f ? '<span class="tag">Fer</span>' : ''}<h3>${esc(p.n)}</h3></button>`).join('')}</div>${g === 'aime' ? bt('Ajouter un plat', 'ajout', '', 'fort') : ''}`];
+};
+P.gout = () => {
+  const p = plat(V.id), s = statut(p), autre = tous().find((x) => x.id !== p.id && ['essai', 'avis'].includes(statut(x)));
+  return ['jour', `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1>On goûte ?</h1></div>${ordi() ? `<div class="duree"><p class="geant">${p.m}</p><p class="unite">minutes</p></div>` : ''}<button class="plat" data-a="voir" data-v="${p.id}">${im(p)}<span class="et"><h2>${esc(p.n)}</h2><p>${esc(p.a || p.m + ' minutes')}</p></span></button>${p.f ? '<p>Riche en fer</p>' : ''}${s === 'gouter' ? (autre ? `<p class="petit">Un nouveau à la fois. Goûte d'abord ${esc(autre.n)}.</p>` : '') + `<div class="boutons">${bt('Pas pour moi', 'st', p.id + '|jamais')}${bt('Je goûte', 'goute', p.id, 'fort', autre ? 'disabled' : '')}</div>` : `<h2>C'est prévu</h2><div class="boutons">${bt("Je change d'avis", 'pasgoute', p.id)}</div>`}`, 1];
+};
+P.heures = () => {
+  const r = R(), l = [['pd', 'Petit déj'], ['dej', 'Déjeuner']];
+  return ['jour', `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1>Mes heures</h1></div>${l.map(([k, t]) => `<div class="reg"><div><h3>${t}</h3><p>${hm(r[k])}</p></div>${rond('moins', 'heure', t + ', 15 minutes plus tôt', k + '|-15')}${rond('plus', 'heure', t + ', 15 minutes plus tard', k + '|15')}</div>`).join('')}<div class="reg"><div><h3>Séances</h3><p><b>${r.n}</b> par semaine</p></div>${rond('moins', 'nb', 'Une séance de moins', -1)}${rond('plus', 'nb', 'Une séance de plus', 1)}</div><div class="outils">${bt('Rappels', 'va', 'rappels')}${bt('Refaire les questions du début', 'debut')}${bt('Me déconnecter', 'sortir')}</div><details><summary>Crédits photos</summary>Unsplash. Trois images créées avec l'IA de Canva. Wikimedia Commons, images recadrées. CC BY 2.0 : Shixart1985, jeffreyw. CC BY-SA 2.0 : FitTasteTic. CC BY-SA 3.0 : Eleassar, Michael J. Bennett, Schwäbin, Jonathunder. CC BY 4.0 : Missvain, Gordana Adzieva. CC BY-SA 4.0 : Стефанија Видовски, Тиверополник, S.C.J.Perera. CC BY 2.0 : Krista, Josefine Stenudd. CC BY-SA 2.5 : Carstor, Rainer Zenz. CC BY-SA 3.0 : Tiia Monto, Jina Lee. CC BY-SA 4.0 : Silar, Filo gèn'. CC0 : stevepb. Et aussi Shisma, E4024, Dira0101, Mutney, Faisal Ahammad, Federica Diliberto, Aboukam, Krzysztof Golik, Monali.mishra, AilinParsa, Bukky658, TrainSimFan, Edithobayaa1, Kalamuh 045, MagdaBarascu, Acabashi, ABDERRAHMANE benamer, Arnaud 25, pita pita granada, Horacio Cambeiro, Calliopejen1.</details>`];
+};
+
+/* rappels : l'app calcule les 3 prochaines semaines, le serveur les envoie même quand elle est fermée */
+const RAP = [['pd', 'Petit déj'], ['dej', 'Déjeuner'], ['grig', 'Je grignote'], ['seance', 'Séance'], ['din', 'Dîner'], ['photo', 'Ma photo'], ['relance', 'Me relancer']];
+const rap = (k) => (R().rap || {})[k] !== false;
+let etatR = null, motR = '', tR;
+const vaR = () => B.rappels.etat().then((e) => { etatR = e; if (V.v === 'rappels') dessine(); });
+P.rappels = () => {
+  if (etatR === null) vaR();
+  const on = etatR === 'oui', m = motR || { non: "Ajoute l'app à ton écran d'accueil pour recevoir les rappels.", bloque: "Les notifications sont bloquées dans les réglages de ton appareil." }[etatR] || '';
+  return ['jour', `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1>Rappels</h1></div>${etatR === 'pas' ? bt('Activer les rappels', 'rapOn', '', 'fort" style="flex:none') : ''}${m ? `<p role="status">${m}</p>` : ''}<div class="raps">${RAP.map(([k, t]) => `<button class="reg" role="switch" aria-checked="${rap(k)}" data-a="rap" data-v="${k}"><h3>${t}</h3><span class="inter"></span></button>`).join('')}</div>${on ? `<div class="outils">${bt('Envoyer un essai', 'rapEssai')}${bt('Tout arrêter', 'rapOff')}</div>` : ''}`];
+};
+function prochains() {
+  const l = [], n = Date.now(), pose = (id, k, m, titre, texte, lien) => { const d = jour(k); d.setHours(0, m, 0, 0); if (+d > n) l.push({ id: id + '-' + k, quand: d.toISOString(), titre, texte, lien: './?' + lien }); };
+  for (let i = 0; i < 21; i++) {
+    const k = plusJ(auj(), i), sc = seance(k), fini = faite(k);
+    for (const s of ['pd', 'dej', 'grig', 'din']) {
+      const r = repas(k, s), h = heure(k, s), li = `k=${k}&s=${s}`; if (r.ok) continue;
+      if (s === 'grig' && heure(k, 'din') - h < 30) continue; // le dîner arrive juste après
+      if (rap(s)) pose(s, k, h, NS[s], r.p.n, li);
+      if (rap(s) && rap('relance') && s !== 'grig') pose('re-' + s, k, h + 30, 'Tu as mangé ?', r.p.n, li);
+    }
+    if (rap('seance') && sc != null && !fini) pose('seance', k, heureS(k) - 15, 'Séance dans 15 minutes', programme(R())[sc][0], 'v=seance');
+  }
+  if (rap('photo')) { const p = photos(), d = p.length ? plusJ(p[p.length - 1].d, 14) : [...Array(7)].map((_, i) => plusJ(auj(), i)).find((k) => jour(k).getDay() === 0); if (d) pose('photo', d < auj() ? auj() : d, 660, 'Ma photo', '', 'v=prendre'); }
+  return l;
+}
+let derR = '';
+const rappelle = () => { clearTimeout(tR); tR = setTimeout(async () => { if (!pret || !D.reglages?.fait) return; try { const l = prochains(), sig = JSON.stringify(l); if (sig === derR) return; await B.rappels.pose(l); derR = sig; } catch (e) { console.error(e); } }, 1500); };
+// Une notif touchée ouvre directement le repas, la séance ou la photo
+const ouvre = (l) => { const q = new URLSearchParams(String(l).split('?')[1] || ''), k = q.get('k'), s = q.get('s'), v = q.get('v'); if (S) return; if (/^\d{4}-\d\d-\d\d$/.test(k || '') && NS[s]) { pile.length = 0; pile.push({ v: 'jour' }); V = { v: 'plat', k, s }; } else if (v === 'seance' || v === 'prendre') { pile.length = 0; pile.push({ v: 'jour' }); V = { v }; } else return; if (pret) dessine(); };
+navigator.serviceWorker?.addEventListener('message', (e) => e.data?.lien && ouvre(e.data.lien));
+
+/* séance en cours */
+let S = null, anim = 0, son = null, veille = null;
+const bip = (f = 880) => { try { const o = son.createOscillator(), g = son.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.25, son.currentTime); g.gain.exponentialRampToValueAtTime(0.001, son.currentTime + 0.5); o.connect(g).connect(son.destination); o.start(); o.stop(son.currentTime + 0.5); } catch {} };
+const seanceVue = () => { const k = auj(); if (V.j != null) return V.j; if (V.k && !faite(V.k)) return seance(V.k) ?? 0; for (let i = 0; i < 8; i++) { const d = plusJ(k, i); if (seance(d) != null && !faite(d)) return seance(d); } return 0; };
+P.seance = () => {
+  if (S) return S.v === 'fin' ? P.fin() : P.exo();
+  const j = seanceVue(), l = exosPour(j, R());
+  return ['seance', `<h1>${programme(R())[j][0]}</h1>${R().n > 1 ? `<div class="onglets">${programme(R()).slice(0, Math.max(R().n, j + 1)).map(([t], i) => `<button data-a="type" data-v="${i}" aria-label="Séance ${i + 1}, ${t}" aria-pressed="${i === j}">${i + 1}</button>`).join('')}</div>` : ''}<div class="corps">${peint(l.flatMap((x) => x[1][5]))}</div><div class="exos">${l.map(([, e]) => `<div><h3>${e[0]}</h3><p>${series()} séries de ${e[2]}${e[3] === 'secondes' ? ' s' : e[3] === 'par jambe' ? ' par jambe' : ''}</p></div>`).join('')}</div><div class="boutons bas depart">${bt('Je commence, ' + duree(j) + ' minutes', 'go', j, 'fort')}</div>`];
+};
+P.exo = () => {
+  const [id, e] = S.l[S.i], sec = e[3] === 'secondes', kg = kgDe(id, R()), rs = Math.max(0, Math.ceil((S.fin - Date.now()) / 1000));
+  const page = `<div class="tete"><h2 style="flex:1">${e[0]}</h2>${rond('gauche', 'exo', 'Exercice précédent', -1)}${rond('droite', 'exo', 'Exercice suivant', 1)}</div><div class="compte"><div><p style="color:var(--abricot)">${e[1]}</p><p class="geant" id="nb">${S.v === 'pause' ? S.reste : S.v === 'pret' || S.v === 'tient' ? rs : e[2]}</p><p class="unite" style="font-size:26px">${S.v === 'pret' ? 'prépare-toi' : e[3]}</p></div><div class="corps">${peint(e[5])}</div></div><div class="fig" id="fig">${FIG_SVG}</div><p>${e[7]}</p><div class="series">${[...Array(series())].map((_, i) => `<i class="${i < S.n ? 'fait' : i === S.n ? 'la' : ''}"></i>`).join('')}</div>` +
+    `<div class="poids">${[1, 3, 4].includes(e[4]) ? `<h2>${String(kg).replace('.', ',')} kg</h2><p>${e[4] === 4 ? 'sur la machine' : 'dans ton sac'}</p>${rond('moins', 'kg', 'Moins lourd', id + '|-1')}${rond('plus', 'kg', 'Plus lourd', id + '|1')}` : e[4] === 2 ? '<h2>Élastique</h2><p>Pieds écartés, plus dur</p>' : '<p>Sans poids</p>'}</div><div class="boutons">${bt('Arrêter', 'stop', '', '', 'style="flex:0 0 100px"')}${bt(sec ? { exo: 'Je démarre', pret: 'Annuler', tient: 'Pause', pause: 'Je reprends' }[S.v] || 'Je démarre' : 'Terminé', sec ? 'temps' : 'serie', '', 'fort')}</div>`;
+  if (S.v !== 'repos') return ['seance', page, 1];
+  const [, x] = S.l[S.i], c = `<h1 style="font-size:58px">Souffle</h1><p class="t n">${rs}</p><h2>${x[0]}</h2><p>Série ${S.n + 1} sur ${series()}, ${x[2]} ${x[3]}</p><div class="boutons" style="margin-top:18px">${bt('Je reprends', 'reprend', '', 'noir')}</div>`;
+  return ['seance', `<div class="repos"><div class="c dessus" aria-hidden="true">${c.replace('<button', '<button tabindex="-1"')}</div><div class="fond" id="fond"><div class="c">${c}</div></div>${''}</div><button id="reprendre" class="b noir" data-a="reprend" style="position:fixed;z-index:9;left:max(20px,calc(50% - 260px));right:max(20px,calc(50% - 260px));bottom:max(20px,env(safe-area-inset-bottom))">Je reprends</button>`];
+};
+P.fin = () => ['seance', `<h1>Séance finie</h1><p class="geant" style="font-size:min(60vw,300px)">${S.faites}</p><h2 style="color:var(--abricot)">séries faites</h2><p>${programme(R())[S.j][0]}</p><div class="boutons bas">${['Trop dur', 'Bien', 'Facile'].map((t, i) => bt(t, 'avis', i, i === 1 ? 'fort' : '')).join('')}</div>`];
+const suiteSerie = () => {
+  S.faites++; const pl = S.l[S.i][2]; S.c = S.c || {}; S.c[pl] = (S.c[pl] || 0) + 1; bip(660); if (S.n + 1 < series()) S.n++; else if (S.i + 1 < S.l.length) { S.i++; S.n = 0; } else { S.v = 'fin'; bip(990); const k = auj(); modif('j-' + k, (o) => { o.m = o.m || {}; o.s = { v: 2, j: S.j, nom: programme(R())[S.j][0], series: S.faites, a: Date.now() }; }); try { veille?.release(); } catch {} return dessine(); }
+  S.v = 'repos'; S.fin = Date.now() + 60000; dessine();
+};
+let mk = 0, av = 0; const calme = matchMedia('(prefers-reduced-motion: reduce)');
+function boucle(t) {
+  anim = 0; if (!S || V.v !== 'seance' || S.v === 'fin') return;
+  const dt = Math.min(100, t - av); av = t; if (!calme.matches) mk = (mk + dt / 3000) % 1;
+  const f = $('#fig svg'); if (f) {
+    const [id, e] = S.l[S.i], q = calme.matches ? 1 : (1 - Math.cos(mk * 2 * Math.PI)) / 2, [A, B] = MOUV[id], o = pose(A.map((v, i) => v + (B[i] - v) * q), e, id);
+    if (e[4] === 3) o.bm = 1;
+    f._l = f._l || [...f.querySelectorAll('[data-d],[data-t],[data-o],[data-w]')];
+    for (const n of f._l) { const d = n.dataset; if (d.d) n.setAttribute('d', o[d.d]); if (d.t) n.setAttribute('transform', o[d.t]); if (d.o) n.setAttribute('opacity', o[d.o]); if (d.w) n.setAttribute('stroke-width', o[d.w]); }
+  }
+  if (['repos', 'pret', 'tient'].includes(S.v)) {
+    const r = (S.fin - Date.now()) / 1000, n = Math.max(0, Math.ceil(r));
+    if (S.v === 'repos') { document.querySelectorAll('.repos .n').forEach((x) => { if (x.textContent !== String(n)) x.textContent = n; }); const g = $('#fond'); if (g) g.style.clipPath = `inset(${Math.min(100, Math.max(0, r / 60 * 100)).toFixed(1)}% 0 0 0)`; }
+    else { const x = $('#nb'); if (x && x.textContent !== String(n)) { x.textContent = n; if (n && n < 4) bip(520); } }
+    if (r <= 0) { if (S.v === 'repos') { S.v = 'exo'; bip(); dessine(); } else if (S.v === 'pret') { S.v = 'tient'; S.fin = Date.now() + S.l[S.i][1][2] * 1000; bip(); dessine(); } else suiteSerie(); }
+  }
+  tourne();
+}
+const tourne = () => { if (!anim) anim = requestAnimationFrame(boucle); };
+
+P.semaine = () => {
+  const l = plusJ(lundi(auj()), 7 * (V.d || 0)), js = [...Array(7)].map((_, i) => plusJ(l, i)), sc = js.filter((k) => seance(k) != null), f = js.filter(faite).length, m = js.reduce((a, k) => a + TROIS.filter((s) => repas(k, s).ok).length, 0);
+  return ['semaine', `<div class="tete"><h1>Ma semaine</h1>${rond('gauche', 'sem', 'Semaine précédente', -1)}${rond('droite', 'sem', 'Semaine suivante', 1)}</div><div class="ligne"><p>${dateC(js[0])} au ${dateC(js[6])}</p><p>${m ? m + ' repas mangé' + (m > 1 ? 's' : '') : ''}</p></div><div class="duree"><p class="geant">${f}</p><p class="unite">${f > 1 ? 'séances faites' : 'séance faite'}<br> sur ${sc.length}</p></div><div class="sem">${js.map((k) => `<button class="jour ${k === auj() ? 'auj' : ''}" data-a="unjour" data-v="${k}"><span class="d"><h3>${nomJ(k)}</h3><p>${maison(k) ? 'À la maison' : 'Retour ' + hm(retour(k))}</p></span>${seance(k) != null ? `<span class="h ${faite(k) ? 'fait' : ''}">${trait(IC.poids, 26, 2.2)}${ordi() ? (faite(k) ? 'Faite' : 'Séance') : ''}</span>` : ''}${TROIS.map((s) => { const r = repas(k, s); return `<span class="im">${imR(r.p)}${r.ok ? coche : ''}</span>`; }).join('')}</button>`).join('')}</div>`];
+};
+
+/* courses : ce qu'il faut pour aujourd'hui et les 2 jours suivants */
+const COU = () => ({ c: {}, stock: {}, achats: {}, plus: {}, ...lis('courses') });
+function liste() {
+  const c = COU(), b = {};
+  for (let i = 0; i < 3; i++) { const k = plusJ(auj(), i); for (const s of ['pd', 'dej', 'grig', 'din']) { const r = repas(k, s); if (r.ok || r.p.id === 'cmd') continue; for (const g of r.p.i) (b[g] = b[g] || []).push(r.p); } }
+  const l = Object.keys(b).filter((g) => { const d = c.stock[g]; return !d || ecart(d, auj()) >= (ING[g]?.[2] || 7); }).map((g) => ({ g, n: ING[g]?.[0] || g, p: ING[g]?.[1] || 0, pl: b[g], x: !!c.c[g] }));
+  // Budget lu dans l'app budget. On retire les courses payées ici qui ne sont pas encore parties.
+  const mois = auj().slice(0, 7), b0 = D.budget?.m === mois ? D.budget : null, dep = Object.values(c.achats).filter((a) => a.d.startsWith(mois) && !a.e).reduce((a, x) => a + x.t, 0);
+  const bud = b0 ? { r: b0.reste - dep, sur: b0.sur } : null;
+  return { l, bud, tot: l.reduce((a, x) => a + x.p, 0), pris: l.filter((x) => x.x) };
+}
+P.courses = () => {
+  const { l, bud, tot, pris } = liste(), r = bud?.r;
+  return ['courses', `<h1>Courses</h1><div class="duree"><p class="geant">${tot.toFixed(2).replace('.', ',')}</p><p class="unite">euros</p></div>${bud ? `<div class="barre" role="img" aria-label="Ce qu'il reste du budget courses"><i style="width:${Math.max(0, Math.min(100, r / (bud.sur || 1) * 100))}%"></i></div><p>${r >= 0 ? 'Il te reste ' + eur(r) + ' sur ' + eur(bud.sur) : 'Tu as dépassé de ' + eur(-r)}</p>` : ''}<p class="petit">Prix estimés, pour 3 jours</p><div class="achats">${l.length ? l.map((x) => `<button class="achat" data-a="coche" data-v="${esc(x.g)}" aria-pressed="${x.x}">${ING[x.g] ? `<img src="img/i-${x.g}.jpg" alt="">` : `<img src="${ASSIETTE}" alt="">`}<div><h3>${esc(x.n)}</h3><p>${esc([...new Set(x.pl.map((p) => p.n))].slice(0, 2).join(', '))}</p></div>${x.p ? `<span>${eur(x.p)}</span>` : ''}<span class="c">${trait(IC.ok, 20, 3.4)}</span></button>`).join('') : '<div class="vide"><h2>Tu as tout</h2></div>'}</div>${l.length ? `<div class="boutons">${pris.length < l.length ? bt('Tout cocher', 'toutcoche') : ''}${bt("J'ai fini", 'payer', '', 'fort', pris.length ? '' : 'disabled')}</div>` : ''}`];
+};
+
+/* photos */
+const photos = () => Object.keys(D).filter((k) => k.startsWith('ph-')).map((k) => ({ k, d: k.slice(3), id: D[k].id })).sort((a, b) => (a.d < b.d ? -1 : 1));
+const phDue = (k) => { const l = photos(); return k === auj() && (l.length ? ecart(l[l.length - 1].d, k) >= 14 : jour(k).getDay() === 0); };
+const blob = (p) => B.photo(p.id);
+P.photos = () => {
+  const l = photos(), a = l[0], b = l.find((p) => p.k === V.p) || l[l.length - 1];
+  if (!l.length) return ['photos', `<h1>Photos</h1><p>Une photo toutes les 2 semaines, pour voir ton évolution.</p>${sil()}${bt('Prendre ma première photo', 'va', 'prendre', 'fort')}`];
+  const n = ecart(a.d, b.d), pr = plusJ(l[l.length - 1].d, 14);
+  return ['photos', `<h1>Photos</h1><div class="duree"><p class="geant">${n}</p><p class="unite">jour${n > 1 ? 's' : ''}<br><span style="font:500 17px 'Inter Tight';text-transform:none;color:#fff">depuis le ${dateC(a.d)}</span></p></div><div class="comp" style="--v:50%"><img src="${blob(b)}" alt="Photo du ${dateC(b.d)}">${a.k !== b.k ? `<img class="av" src="${blob(a)}" alt="Photo du ${dateC(a.d)}"><i></i><span class="tag" style="left:10px">${dateC(a.d)}</span>` : ''}<span class="tag" style="right:10px">${dateC(b.d)}</span>${a.k !== b.k ? '<input id="glisse" type="range" min="0" max="100" value="50" aria-label="Comparer les deux photos">' : ''}</div><div class="mini-photos">${l.map((p) => `<button data-a="photo" data-v="${p.k}" aria-pressed="${p.k === b.k}">${dateC(p.d)}</button>`).join('')}</div><p class="petit">Prochaine photo le ${dateC(pr)}</p><div class="boutons">${bt('Supprimer', 'suppPhoto', b.k)}${bt('Prendre ma photo', 'va', 'prendre', 'fort')}</div>`];
+};
+const sil = () => '<div class="sil"><svg viewBox="0 0 200 260" role="img" aria-label="Silhouette pour te placer"><g fill="none" stroke="#f2ae7b" stroke-width="2.5" stroke-dasharray="9 7" stroke-linecap="round"><circle cx="100" cy="62" r="32"/><path d="M84 94v14C56 114 36 122 32 150L22 258M116 94v14c28 6 48 14 52 42l10 108"/></g></svg></div>';
+P.prendre = () => ['photos', `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1 style="font-size:38px">${dateC(auj())}</h1></div>${sil()}<h2>Toujours pareil</h2><p>Même endroit, même lumière</p>${bt('Prendre la photo', 'photographie', '', 'fort" style="flex:none')}`];
+async function compresse(f, c = 1400) { const u = URL.createObjectURL(f), i = new Image(); i.src = u; await i.decode(); const e = Math.min(1, c / Math.max(i.naturalWidth, i.naturalHeight)), cv = document.createElement('canvas'); cv.width = Math.round(i.naturalWidth * e); cv.height = Math.round(i.naturalHeight * e); cv.getContext('2d').drawImage(i, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); return new Promise((r, j) => cv.toBlob((b) => (b ? r(b) : j(new Error('image'))), 'image/jpeg', 0.85)); }
+let pour = null; $('#fichier').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  note("J'enregistre ta photo"); try { const a = await assets.upload(await compresse(f)); if (pour === 'plat') { A.photo = a.id; dessine(); } else { const k = 'ph-' + auj(), v = D[k]?.id; garde(k, { id: a.id, a: Date.now() }); if (v) assets.delete(v).catch(() => {}); V = { v: 'photos' }; dessine(); } note('Photo enregistrée'); }
+  catch (x) { console.error(x); note("La photo n'est pas passée. Essaie avec une autre."); }
+});
+
+/* première ouverture */
+const OBJ = ['Prendre du muscle', 'Dessiner mes abdos', 'Manger 3 fois par jour', 'Varier mes plats'], NIV = [['Je débute', 'Jamais ou presque jamais fait'], ['Je reprends', "J'ai déjà eu un bon rythme"], ['Je continue', "Je m'entraîne chaque semaine"]], MAT = [['elastique', 'Élastique'], ['sac', 'Sac à dos']], LIEU = [['sol', 'Au sol'], ['salle', 'Machines']];
+let Q = null; const Q0 = () => { const r = R(); return r.fait ? { e: 0, obj: r.obj, n: r.n, niv: r.niv, mat: r.mat, lieu: r.lieu || 'sol' } : { e: 0, obj: [], n: 0, niv: null, mat: [], lieu: null }; };
+P.debut = () => {
+  Q = Q || Q0(); const i = Q.e, ph = [['riz', ''], ['planche', 'nb'], ['tapis', 'nb'], ['halt', 'nb']][i], bout = (t, a, on, s, un) => `<button data-a="q" data-v="${a}" aria-pressed="${on}"><span><h3>${t}</h3>${s ? `<p style="font-size:16px">${s}</p>` : ''}</span><span class="case ${un ? 'un' : ''}">${on ? trait(IC.ok, 18, 4) : ''}</span></button>`;
+  const c = [() => `<div class="choix">${OBJ.map((t, z) => bout(t, 'obj|' + z, Q.obj.includes(z))).join('')}</div>`, () => `<div class="duree"><p class="geant" style="font-size:min(62vw,270px)">${Q.n}</p><div class="pm">${rond('plus', 'q', 'Une séance de plus', 'n|1')}${rond('moins', 'q', 'Une séance de moins', 'n|-1')}</div></div><h2 style="color:var(--abricot)">par semaine</h2>`, () => `<div class="choix">${NIV.map(([t, s], z) => bout(t, 'niv|' + z, Q.niv === z, s, 1)).join('')}</div>`, () => `<div class="choix duo">${LIEU.map(([v, t]) => bout(t, 'lieu|' + v, Q.lieu === v, '', 1)).join('')}</div>${Q.lieu === 'sol' ? `<div class="choix duo">${MAT.map(([v, t]) => bout(t, 'mat|' + v, Q.mat.includes(v))).join('')}</div>` : ''}`][i]();
+  return ['', `<div class="haut" style="height:min(34dvh,300px)"><img class="${ph[1]}" src="img/${ph[0]}.jpg" alt=""><div class="pas">${[0, 1, 2, 3].map((z) => `<i class="${z <= i ? 'on' : ''}"></i>`).join('')}</div><h1>${['Ton objectif', 'Tes séances', 'Ton niveau', 'Ton matériel'][i]}</h1></div>${ordi() && i % 3 !== 1 && i < 3 ? `<p class="combien">${i ? 'Un seul choix' : 'Plusieurs choix'}</p>` : ''}${c}<div class="boutons bas">${i ? bt('Retour', 'q', 'e|-1', '', 'style="flex:0 0 110px"') : ''}${bt(i < 3 ? 'Suivant' : "C'est parti", 'q', 'e|1', 'fort', [Q.obj.length, Q.n, Q.niv != null, Q.lieu][i] ? '' : 'disabled')}</div>`];
+};
+
+/* feuilles : avis, paiement, ajout de plat, confirmation */
+let F = null, A = {};
+const feuille = () => {
+  const av = pret && !S && V.v === 'jour' && !F && tous().find((p) => statut(p) === 'avis');
+  if (av) return `${im(av)}<h2>${esc(av.n)}</h2><p>Tu en remanges ?</p><div class="boutons">${bt('Non', 'st', av.id + '|jamais')}${bt('Oui', 'st', av.id + '|aime', 'fort')}</div>`;
+  if (!F) return ''; if (F.t === 'oui') return `<h2>${F.q}</h2><div class="boutons">${bt('Annuler', 'ferme')}${bt(F.b, 'oui', '', 'fort')}</div>`;
+  if (F.t === 'payer') return `<h2>J'ai payé</h2><label for="paye">Montant en euros<input id="paye" inputmode="decimal" autocomplete="off" value="${esc(F.val)}"></label><div class="boutons">${bt('Annuler', 'ferme')}${bt("C'est bon", 'paye', '', 'fort')}</div>`;
+  return `<h2>Ajouter un plat</h2><label for="an">Nom du plat<input id="an" type="text" maxlength="40" autocomplete="off" value="${esc(A.n)}"></label><label for="am">Minutes<input id="am" inputmode="numeric" maxlength="3" value="${esc(A.m)}"></label><label for="ai">Ingrédients, séparés par des virgules<input id="ai" type="text" maxlength="200" autocomplete="off" value="${esc(A.i)}"></label><div class="onglets" style="background:var(--nuit)">${[['p', 'Matin'], ['r', 'Repas'], ['g', 'Grignoter']].map(([v, t]) => `<button data-a="amom" data-v="${v}" aria-pressed="${(A.s || 'r') === v}">${t}</button>`).join('')}</div>${assets ? bt(A.photo ? 'Photo ajoutée' : 'Ajouter une photo', 'aphoto') : ''}<div class="boutons">${bt('Annuler', 'ferme')}${bt('Ajouter', 'aok', '', 'fort')}</div>`;
+};
+
+/* ---------- affichage ---------- */
+let attente = false;
+function dessine() {
+  if (!pret) return; attente = false;
+  if (!D.reglages?.fait && V.v !== 'debut') V = { v: 'debut' };
+  const [on, h, large] = (P[V.v] || P.jour)(), f = feuille(), foc = document.activeElement?.dataset?.a ? [document.activeElement.dataset.a, document.activeElement.dataset.v] : null;
+  const pg = V.v === 'seance' && S ? (S.v === 'fin' ? 'fin' : 'exo') : V.v, ici = V.v === 'plats' || V.v === 'gout' || V.v === 'plat' && V.id ? 'plats' : V.v === 'heures' ? '' : on;
+  app.className = (V.v === 'debut' ? 'debut ' : '') + (large ? 'large' : '') + (ordi() ? ` o-${pg}` + (/geant">\d\d:/.test(h) ? ' hm' : '') + (h.includes('plat soir') ? ' o-soir' : '') : '');
+  app.innerHTML = `<main>${h}</main>${on ? nav(ordi() ? ici : on) : ''}${f ? `<div class="feuille" role="dialog" aria-modal="true"><div>${f}</div></div>` : ''}`;
+  if (foc) [...app.querySelectorAll('[data-a]')].find((b) => b.dataset.a === foc[0] && b.dataset.v === foc[1])?.focus({ preventScroll: true });
+  if (S && V.v === 'seance') { av = performance.now(); tourne(); }
+}
+const douce = () => { if (app.contains(document.activeElement) && document.activeElement.matches('input')) attente = true; else if (!(S && V.v === 'seance')) dessine(); };
+app.addEventListener('focusout', () => setTimeout(() => attente && douce(), 0));
+app.addEventListener('input', (e) => { const t = e.target; if (t.id === 'glisse') t.parentNode.style.setProperty('--v', t.value + '%'); if (t.id === 'paye') F.val = t.value; if (t.id === 'an') A.n = t.value; if (t.id === 'am') A.m = t.value; if (t.id === 'ai') A.i = t.value; });
+
+/* ---------- actions ---------- */
+const st = (id, v) => modif('reglages', (o) => { o.st = { ...(o.st || {}), [id]: v }; });
+const momentDe = (p) => p.s.includes('r') ? 'din' : p.s.includes('p') ? 'pd' : 'grig';
+const X = {
+  nav: (v) => { pile.length = 0; V = { v }; if (S?.v === 'fin') S = null; dessine(); scrollTo(0, 0); }, va: (v) => va(v), retour: retourne,
+  plat: (v) => { const [k, s] = v.split('|'); va('plat', { k, s }); }, voir: (id) => va('plat', { id }), gout: (id) => va('gout', { id }), onglet: (g) => { V.g = g; dessine(); },
+  etape: (i) => { V.f = V.f || []; V.f[i] = !V.f[i]; dessine(); },
+  mange: (v) => { const [k, s] = v.split('|'), p = repas(k, s).p; poseRepas(k, s, { p: p.id, ok: 1 }); if (statut(p) === 'essai') st(p.id, 'avis'); V = pile.length && V.v !== 'jour' && pile.find((x) => x.v === 'jour') || { v: 'jour' }; pile.length = 0; dessine(); scrollTo(0, 0); },
+  pasmange: (v) => { const [k, s] = v.split('|'); poseRepas(k, s, { ok: 0 }); dessine(); },
+  rattrape: (v) => { const [s, id] = v.split('|'); poseRepas(auj(), s, { p: id }); va('plat', { k: auj(), s }); },
+  ret: (v) => { const [k, d] = v.split('|'); modif('j-' + k, (o) => { o.m = o.m || {}; o.ret = Math.min(1420, Math.max(900, retour(k) + +d)); }); dessine(); },
+  cmd: (v) => { const [k, s = 'din'] = v.split('|'); poseRepas(k, s, { p: 'cmd' }); V = { v: 'jour', ...(k === auj() ? {} : { k }) }; dessine(); }, sansCmd: (k) => { poseRepas(k, 'din', { p: '' }); dessine(); },
+  flemme: (v) => { const [k, s, t] = v.split('|'); va('flemme', { k, s, tout: !!t, i: 0 }); }, suivant: () => { V.i = (V.i || 0) + 1; dessine(); },
+  prends: (id) => { poseRepas(V.k, V.s, { p: id }); V = { v: 'plat', k: V.k, s: V.s }; dessine(); scrollTo(0, 0); },
+  choisis: (v) => { const [k, s, id] = v.split('|'); poseRepas(k, s, { p: id }); if (V.v === 'plat') V.f = []; dessine(); },
+  st: (v) => { const [id, s] = v.split('|'); st(id, s); if (V.v === 'jour') return dessine(); V = { v: 'plats', g: s === 'aime' ? 'aime' : s }; dessine(); },
+  cesoir: (id) => { const p = plat(id), s = momentDe(p), k = s === 'pd' ? plusJ(auj(), 1) : auj(); poseRepas(k, s, { p: id, ok: 0 }); note(s === 'pd' ? 'Prévu demain matin' : "Prévu aujourd'hui"); V = { v: 'jour' }; pile.length = 0; dessine(); },
+  goute: (id) => { const p = plat(id), s = momentDe(p); let k = plusJ(auj(), 1); if (s === 'din') while (tard(k)) k = plusJ(k, 1); poseRepas(k, s, { p: id }); modif('reglages', (o) => { o.st = { ...(o.st || {}), [id]: 'essai' }; o.essai = { k, s }; }); note('Prévu ' + nomJ(k).toLowerCase() + ' ' + dateC(k)); dessine(); },
+  pasgoute: (id) => { const e = R().essai; if (e && J(e.k).m[e.s]?.p === id && !J(e.k).m[e.s].ok) poseRepas(e.k, e.s, { p: '' }); st(id, 'gouter'); dessine(); },
+  rap: (k) => { modif('reglages', (o) => { o.rap = { ...(o.rap || {}), [k]: !rap(k) }; }); dessine(); },
+  rapOn: async () => { motR = ''; try { if (await B.rappels.active()) { derR = ''; rappelle(); } } catch (e) { console.error(e); motR = "Ça n'a pas marché. Vérifie ton internet et réessaie."; } vaR(); },
+  rapOff: async () => { motR = ''; try { await B.rappels.arrete(); } catch { motR = "Ça n'a pas marché. Vérifie ton internet et réessaie."; } vaR(); },
+  rapEssai: async () => { try { motR = await B.rappels.essai() ? 'Essai envoyé' : "L'essai n'est pas parti. Arrête les rappels, puis réactive-les."; } catch { motR = "Ça n'a pas marché. Vérifie ton internet et réessaie."; } dessine(); },
+  sortir: () => { F = { t: 'oui', q: 'Te déconnecter ?', b: 'Me déconnecter', f: () => B.sortir() }; dessine(); },
+  heure: (v) => { const [k, d] = v.split('|'); modif('reglages', (o) => { o[k] = Math.max(300, Math.min(960, R()[k] + +d)); }); dessine(); },
+  nb: (d) => { modif('reglages', (o) => { o.n = Math.max(1, Math.min(5, R().n + +d)); }); dessine(); }, debut: () => { Q = null; va('debut'); },
+  q: (v) => { const [k, x] = v.split('|'); if (k === 'n') Q.n = Math.max(1, Math.min(5, Q.n + +x)); else if (k === 'niv') Q.niv = +x; else if (k === 'lieu') Q.lieu = x; else if (k === 'e') { if (Q.e === 3 && +x > 0) { modif('reglages', (o) => { if (o.niv !== Q.niv) o.prog = {}; Object.assign(o, { obj: Q.obj, n: Q.n, niv: Q.niv, mat: Q.mat, lieu: Q.lieu, fait: 1 }); o.depuis = o.depuis || auj(); }); Q = null; V = { v: 'jour' }; pile.length = 0; } else Q.e += +x; scrollTo(0, 0); } else { const y = k === 'obj' ? +x : x; Q[k] = Q[k].includes(y) ? Q[k].filter((z) => z !== y) : [...Q[k], y]; } dessine(); },
+  seance: (k) => { pile.push(V); V = { v: 'seance', k }; dessine(); scrollTo(0, 0); }, type: (j) => { V.j = +j; dessine(); },
+  go: (j) => { try { son = son || new (window.AudioContext || window.webkitAudioContext)(); son.resume(); } catch {} try { navigator.wakeLock?.request('screen').then((w) => { veille = w; }, () => {}); } catch {} S = { v: 'exo', j: +j, l: exosPour(+j, R()), i: 0, n: 0, faites: 0 }; dessine(); scrollTo(0, 0); },
+  exo: (d) => { S.i = (S.i + +d + S.l.length) % S.l.length; S.n = 0; S.v = 'exo'; mk = 0; dessine(); }, serie: suiteSerie, reprend: () => { S.v = 'exo'; dessine(); },
+  temps: () => { if (S.v === 'pret') S.v = 'exo'; else if (S.v === 'tient') { S.reste = Math.max(1, Math.ceil((S.fin - Date.now()) / 1000)); S.v = 'pause'; } else if (S.v === 'pause') { S.fin = Date.now() + S.reste * 1000; S.v = 'tient'; } else { S.v = 'pret'; S.fin = Date.now() + 3000; } dessine(); },
+  stop: () => { F = { t: 'oui', q: 'Arrêter la séance ?', b: 'Arrêter', f: () => { S = null; } }; dessine(); }, avis: (a) => { if (S?.v !== 'fin') return; const x = apres(S.j, R(), Object.keys(S.c || {}).filter((p) => S.c[p] >= series()), +a), t = { 0: 'Plus doux la prochaine fois', 2: 'Un peu plus la prochaine fois' }[a]; modif('reglages', (o) => { o.prog = x.prog; o.kg = x.kg; }); X.finseance(); if (t) note(t); }, finseance: () => { S = null; pile.length = 0; V = { v: 'jour' }; dessine(); scrollTo(0, 0); },
+  kg: (v) => { const [id, d] = v.split('|'); modif('reglages', (o) => { o.kg = { ...(o.kg || {}), [id]: Math.max(kgPas(id), Math.min(KGM[id] ? 200 : 40, kgDe(id, o) + d * kgPas(id))) }; }); dessine(); },
+  sem: (d) => { V.d = (V.d || 0) + +d; dessine(); }, unjour: (k) => va('jour', k === auj() ? {} : { k }),
+  coche: (g) => { modif('courses', (o) => { o.c = o.c || {}; if (o.c[g]) delete o.c[g]; else o.c[g] = 1; }); dessine(); }, toutcoche: () => { const l = liste().l; modif('courses', (o) => { o.c = o.c || {}; l.forEach((x) => { o.c[x.g] = 1; }); }); dessine(); },
+  payer: () => { F = { t: 'payer', val: liste().pris.reduce((a, x) => a + x.p, 0).toFixed(2).replace('.', ',') }; dessine(); $('#paye').select(); },
+  paye: () => { const t = parseFloat(String(F.val).replace(',', '.')); if (!(t >= 0 && t < 1000)) return note('Écris un montant, par exemple 12,50'); const l = liste().pris; modif('courses', (o) => { o.stock = o.stock || {}; o.achats = o.achats || {}; l.forEach((x) => { o.stock[x.g] = auj(); }); o.c = {}; o.achats['a' + Date.now()] = { d: auj(), t: Math.round(t * 100) / 100 }; }); F = null; dessine(); relie(); },
+  photo: (k) => { V.p = k; dessine(); }, photographie: () => { pour = 'moi'; $('#fichier').click(); },
+  suppPhoto: (k) => { F = { t: 'oui', q: 'Supprimer cette photo ?', b: 'Supprimer', f: () => { const id = D[k]?.id; garde(k, null); V = { v: 'photos' }; if (id) assets?.delete(id).catch(() => {}); } }; dessine(); },
+  ajout: () => { F = { t: 'ajout' }; A = { n: '', m: '', i: '', s: 'r' }; dessine(); }, amom: (v) => { A.s = v; dessine(); }, aphoto: () => { pour = 'plat'; $('#fichier').click(); },
+  aok: () => { const n = (A.n || '').trim(), m = parseInt(A.m, 10); if (!n) return note('Donne un nom à ton plat'); if (/saumon/i.test(n + A.i)) return note('Le saumon est dans « Jamais »'); if (!(m > 0 && m < 300)) return note('Écris les minutes, par exemple 15'); const l = (A.i || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 12), c = (x) => Object.keys(ING).find((g) => ING[g][0].toLowerCase() === x.toLowerCase()) || x; garde('pl-' + Date.now().toString(36), { n, m, s: A.s || 'r', q: l, i: l.map(c), e: [], t: 'aime', ...(A.photo ? { photo: A.photo } : {}) }); F = null; dessine(); note('Plat ajouté'); },
+  suppPlat: (id) => { F = { t: 'oui', q: 'Supprimer ce plat ?', b: 'Supprimer', f: () => { garde(id, null); V = { v: 'plats' }; } }; dessine(); },
+  oui: () => { const f = F.f; F = null; f(); dessine(); }, ferme: () => { F = null; dessine(); }
+};
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && X[b.dataset.a]) X[b.dataset.a](b.dataset.v); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && F) X.ferme(); if (e.key === 'Enter' && e.target.id === 'paye') X.paye(); });
+setInterval(() => { if (pret && V.v === 'jour' && !F) douce(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && pret) { if (S) { try { son?.resume(); } catch {} } else douce(); } });
+
+/* ---------- liaison avec l'app budget : même base, lecture du reste et envoi des courses payées ---------- */
+async function relie() {
+  try {
+    for (const [id, a] of Object.entries(COU().achats)) if (!a.e && a.t > 0) { await B.achat(id, a); modif('courses', (o) => { if (o.achats?.[id]) o.achats[id].e = 1; }); }
+    const m = auj().slice(0, 7), b = await B.budget(m);
+    if (b && Number.isFinite(b.reste) && Number.isFinite(b.sur)) { D.budget = { m, reste: b.reste, sur: b.sur }; if (V.v === 'courses' && !F) dessine(); }
+  } catch (e) { console.error(e); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && pret) { relie(); rappelle(); if (V.v === 'rappels') vaR(); } });
+
+/* ---------- démarrage ---------- */
+ouvre(location.search); if (location.search) history.replaceState(null, '', './');
+B.ecoute((n) => {
+  for (const k of new Set([...Object.keys(file), ...Object.keys(enCours).filter((x) => enCours[x])])) { if (k in D) n[k] = D[k]; else delete n[k]; }
+  if (D.budget) n.budget = D.budget; D = n; cache.k = '';
+  if (!pret) { pret = true; dessine(); relie(); rappelle(); } else { douce(); rappelle(); }
+}, () => pret && !S && douce());
+B.demarre();
+}
