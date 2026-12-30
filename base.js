@@ -68,9 +68,9 @@ window.BASE.demarre = () => {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) recharge(); }); addEventListener('online', recharge);
 };
 $('#porte').onsubmit = async (e) => {
-  e.preventDefault(); $('#po-ok').disabled = true; $('#po-e').textContent = '';
+  e.preventDefault(); $('#po-ok').disabled = true; $('#po-ok').textContent = 'Connexion…'; $('#po-e').textContent = '';
   const { error } = await sb.auth.signInWithPassword({ email: $('#po-m').value.trim(), password: $('#po-p').value });
-  $('#po-ok').disabled = false; $('#po-p').value = '';
+  $('#po-ok').disabled = false; $('#po-ok').textContent = 'Me connecter'; $('#po-p').value = '';
   if (error) $('#po-e').textContent = error.status === 400 ? 'E-mail ou mot de passe incorrect.' : 'Connexion impossible. Vérifie ton internet et réessaie.';
 };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
