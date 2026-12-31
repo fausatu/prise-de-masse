@@ -72,17 +72,33 @@ const RYTHME = (() => {
 })();
 // Voix française du téléphone ou de l'ordi, la plus naturelle disponible. Sans voix française, rien ne parle.
 const VOIX = (() => {
-  const s = window.speechSynthesis; let fin = 0;
+  const s = window.speechSynthesis; let fin = 0, depart = 0, dite = null, ouverte = false;
   const note = (v) => (/premium|enhanced|natural|améliorée/i.test(v.name + v.voiceURI) ? 4 : 0) + (/audrey|aur[ée]lie|marie|thomas|google/i.test(v.name) ? 2 : 0) + (/^fr[-_]FR/i.test(v.lang) ? 1 : 0);
-  const rend = () => { clearTimeout(fin); RYTHME.baisse(false); };
+  const rend = () => { clearTimeout(fin); dite = null; RYTHME.baisse(false); };
+  // Le téléphone ne laisse parler qu'après un toucher : une phrase vide pendant le toucher suffit
+  const ouvre = () => { try { if (ouverte || navigator.userActivation?.isActive === false) return; ouverte = true; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; s.speak(u); } catch {} };
+  const parle = (t) => {
+    try {
+      const l = s.getVoices(), v = l.filter((x) => /^fr/i.test(x.lang)).sort((a, b) => note(b) - note(a))[0]; if (l.length && !v) return rend();
+      const u = new SpeechSynthesisUtterance(t); if (v) u.voice = v; u.lang = v ? v.lang : 'fr-FR'; u.rate = 1.05;
+      dite = u; u.onend = u.onerror = () => { if (dite === u) rend(); }; clearTimeout(fin); fin = setTimeout(rend, 3000 + t.length * 90); s.speak(u);
+    } catch { rend(); }
+  };
   return {
-    dis(t) {
-      try {
-        const l = s.getVoices(), v = l.filter((x) => /^fr/i.test(x.lang)).sort((a, b) => note(b) - note(a))[0]; if (l.length && !v) return;
-        const u = new SpeechSynthesisUtterance(t); if (v) u.voice = v; u.lang = v ? v.lang : 'fr-FR'; u.rate = 1.05;
-        u.onstart = () => RYTHME.baisse(true); u.onend = u.onerror = rend; clearTimeout(fin); fin = setTimeout(rend, 3000 + t.length * 90); if (s.speaking || s.pending) s.cancel(); s.speak(u);
-      } catch {}
+    ouvre,
+    // Une phrase lancée juste après une autre, ou pendant un bip, perd son début : on laisse un court silence avant.
+    // patiente : attend la fin de la phrase en cours au lieu de la couper
+    dis(t, patiente) {
+      ouvre(); clearTimeout(depart);
+      if (!patiente && dite) { try { s.cancel(); } catch {} clearTimeout(fin); dite = null; }
+      let tours = 0; const essaie = () => {
+        if (patiente && dite) { depart = setTimeout(essaie, 400); return; }
+        if (s?.speaking && tours++ < 5) { depart = setTimeout(essaie, 100); return; }
+        if (s?.speaking || s?.pending) { try { s.cancel(); } catch {} depart = setTimeout(() => parle(t), 300); return; }
+        parle(t);
+      };
+      if (!patiente) RYTHME.baisse(true); depart = setTimeout(essaie, 450);
     },
-    coupe() { try { if (s.speaking || s.pending) { s.cancel(); rend(); } } catch {} }
+    coupe() { clearTimeout(depart); try { if (s.speaking || s.pending) s.cancel(); } catch {} rend(); }
   };
 })();

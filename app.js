@@ -229,15 +229,15 @@ const musique = () => { const r = R(); return r.musique ?? r.son !== 'moi'; }, v
 const sonDe = () => musique() ? S?.style || 'afro' : 'moi', auHasard = () => Math.random() < 0.5 ? 'afro' : 'club';
 let essaiSon = 0, reposSon = 0;
 const dortSon = () => { clearTimeout(reposSon); reposSon = setTimeout(() => { try { son?.suspend(); } catch {} }, 1000); };
-const ouvreSon = () => { clearTimeout(reposSon); RYTHME.mode(sonDe()); try { son = son || new (window.AudioContext || window.webkitAudioContext)(); son.resume(); } catch {} };
+const ouvreSon = () => { clearTimeout(reposSon); RYTHME.mode(sonDe()); if (voix()) VOIX.ouvre(); try { son = son || new (window.AudioContext || window.webkitAudioContext)(); son.resume(); } catch {} };
 // La voix : au début d'un exercice le nom et la consigne, puis seulement le nom aux séries suivantes. Un peu après, ce qui vient ensuite
 let mot = Math.floor(Math.random() * MOTS.length), annonce = 0;
 const ditExo = () => {
   const [id, e] = S.l[S.i], der = !suivantDe(); S.vus = S.vus || {}; clearTimeout(annonce);
   const neuf = !S.vus[id]; S.vus[id] = 1;
-  VOIX.dis([neuf ? consigne(id, e) : e[0] + '.', der ? DERNIERE : ''].join(' ').trim());
+  VOIX.dis([neuf ? consigne(id, e) : `${e[0]}, ${nombre(e)}.`, der ? DERNIERE : ''].join(' ').trim());
   const x = suivantDe(); if (!x || x[0] === id) return;
-  annonce = setTimeout(() => { if (S && V.v === 'seance' && voix() && S.v !== 'repos') VOIX.dis(ensuite(x, e)); }, neuf ? 14000 : 7000);
+  annonce = setTimeout(() => { if (S && V.v === 'seance' && voix() && S.v !== 'repos') VOIX.dis(ensuite(x, e), true); }, neuf ? 14000 : 7000);
 };
 const encourage = () => {
   if (!S || V.v !== 'seance' || !voix()) { clearTimeout(annonce); if (S) S.dit = ''; return VOIX.coupe(); }

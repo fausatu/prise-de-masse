@@ -46,6 +46,9 @@ const DIT = {
 };
 // Petit mot devant le nom : « ce sera le squat », « ce sera les pompes »
 const LES = ['fente', 'fentecurl', 'mollet', 'mollet1', 'molletm', 'pompe', 'pompes', 'pique', 'tricepsp'], LA = ['matin', 'presse', 'poitrine', 'epaulem'];
-const consigne = (id, e) => (DIT[id] || e[0] + '.').replace(ELASTIQUE, e[4] === 3 ? 'Prends ton sac à dos.' : ELASTIQUE);
+// « 10 répétitions », « 8 répétitions par jambe » ou « 30 secondes »
+const nombre = (e) => e[2] + (e[3] === 'secondes' ? ' secondes' : e[3] === 'par jambe' ? ' répétitions par jambe' : ' répétitions');
+// Le nombre vient juste après la première phrase, qui donne le nom
+const consigne = (id, e) => (DIT[id] || e[0] + '.').replace(/\.( |$)/, `. ${nombre(e)}.$1`).replace(ELASTIQUE, e[4] === 3 ? 'Prends ton sac à dos.' : ELASTIQUE);
 // x : l'exercice qui vient, e : celui en cours. L'élastique est rappelé seulement s'il n'est pas déjà en main
-const ensuite = ([id, x], e) => { const n = x[0][0].toLowerCase() + x[0].slice(1); return `Juste après, ce sera ${LES.includes(id) ? 'les' : LA.includes(id) ? 'la' : 'le'} ${n}.${x[4] === 2 && e[4] !== 2 ? ' Prépare ton élastique.' : ''}`; };
+const ensuite = ([id, x], e) => { const n = x[0][0].toLowerCase() + x[0].slice(1); return `Juste après, ce sera ${LES.includes(id) ? 'les' : LA.includes(id) ? 'la' : 'le'} ${n}, ${nombre(x)}.${x[4] === 2 && e[4] !== 2 ? ' Prépare ton élastique.' : ''}`; };
