@@ -18,6 +18,7 @@ nav { position: fixed; z-index: 5; inset: auto 0 0; background: var(--nuit); dis
 nav button { flex: 1; max-width: 110px; height: 52px; text-align: center; text-transform: inherit; color: var(--fonte); } nav [aria-current] { color: var(--abricot); }
 .tete { display: flex; align-items: center; gap: 8px; } .tete h1 { flex: 1; line-height: 1.15; }
 .rond { flex: none; width: 48px; height: 48px; border-radius: 10px; background: var(--carbone); display: grid; place-items: center; }
+.tete .rond[aria-pressed=true] { background: var(--abricot); color: var(--nuit); }
 .ligne { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; color: var(--fonte); }
 .rate, .ligne .rate, .repas .rate { color: var(--framboise); font-weight: 700; }
 .geant { color: var(--abricot); font-size: clamp(100px, 33vw, 150px); line-height: 1.02; font-variant-numeric: tabular-nums; letter-spacing: -.01em; margin-left: -4px; }
@@ -98,7 +99,7 @@ details { color: var(--fonte); font-size: 15px; } summary { min-height: 44px; cu
   .recette { flex-direction: column; align-items: flex-start; gap: 16px; margin-top: 16px; } .recette > div { display: flex; align-items: flex-end; gap: 12px; } .recette .geant { font-size: min(230px, calc(26 * var(--vh))); } .recette .unite { font-size: 44px; padding-bottom: min(40px, calc(4 * var(--vh))); } .recette li { font-size: 22px; }
   .etapes { grid-column: 2 / 4; grid-row: 8; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; margin-top: 20px; } .etapes .etape { background: var(--carbone); border-radius: 10px; min-height: 144px; padding: 12px 20px 16px; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 19px; } .etapes .etape span { font-size: 44px; }
   /* séance */
-  .o-seance main { grid-template-columns: 560px minmax(0, 1fr) !important; } .o-seance .onglets { margin: 28px 0 20px; } .onglets button { min-height: 52px; font-size: 19px; }
+  .o-seance main { grid-template-columns: 560px minmax(0, 1fr) !important; } .o-seance .onglets { margin: 28px 0 20px; } .o-seance .onglets + .sons { margin-top: 0; } .onglets button { min-height: 52px; font-size: 19px; }
   .o-seance .corps { grid-column: 2; grid-row: 1 / 9; background: var(--carbone); border-radius: 18px; align-items: center; } .o-seance .corps svg { height: min(664px, calc(72 * var(--vh))); max-width: 45%; }
   .o-seance .exos { gap: 0; } .o-seance .exos div { padding: min(20px, calc(1.8 * var(--vh))) 0; border-bottom: 2px solid var(--carbone); } .o-seance .exos div:last-child { border: 0; } .o-seance .exos h3 { font-size: 32px; } .o-seance .exos p { font-size: 19px; }
   /* exercice en pleine page */

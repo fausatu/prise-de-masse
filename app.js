@@ -15,7 +15,7 @@ const eur = (n) => n.toFixed(2).replace('.', ',') + ' €';
 const auj = () => cle(new Date(Date.now() - 4 * 36e5));
 const mnt = () => { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return m < 240 ? m + 1440 : m; };
 const trait = (d, s = 24, w = 2.4) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-const IC = { plus: 'M5 12h14M12 5v14', moins: 'M5 12h14', ok: 'M5 12.5l4.5 4.5L19 7.5', gauche: 'M15 5l-7 7 7 7', droite: 'M9 5l7 7-7 7', non: 'M5 5l14 14M19 5L5 19', coeur: 'M12 20.5C5 15.5 2.8 11.8 2.8 8.6 2.8 5.8 4.9 4 7.2 4c2 0 3.7 1.1 4.8 3 1.1-1.9 2.8-3 4.8-3 2.3 0 4.4 1.8 4.4 4.6 0 3.2-2.2 6.9-9.2 11.9z', heure: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2', poids: 'M8 12h8M5.5 7v10M8 6v12M16 6v12M18.5 7v10M3 10.5v3M21 10.5v3' };
+const IC = { plus: 'M5 12h14M12 5v14', moins: 'M5 12h14', ok: 'M5 12.5l4.5 4.5L19 7.5', gauche: 'M15 5l-7 7 7 7', droite: 'M9 5l7 7-7 7', non: 'M5 5l14 14M19 5L5 19', coeur: 'M12 20.5C5 15.5 2.8 11.8 2.8 8.6 2.8 5.8 4.9 4 7.2 4c2 0 3.7 1.1 4.8 3 1.1-1.9 2.8-3 4.8-3 2.3 0 4.4 1.8 4.4 4.6 0 3.2-2.2 6.9-9.2 11.9z', heure: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2', note: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', poids: 'M8 12h8M5.5 7v10M8 6v12M16 6v12M18.5 7v10M3 10.5v3M21 10.5v3' };
 const rond = (ic, a, lab, v = '') => `<button class="rond" data-a="${a}" data-v="${esc(v)}" aria-label="${esc(lab)}">${trait(IC[ic])}</button>`;
 const bt = (t, a, v = '', c = '', x = '') => `<button class="b ${c}" data-a="${a}" data-v="${esc(v)}" ${x}>${t}</button>`;
 const coche = `<span class="ok">${trait(IC.ok, 16, 4)}</span>`;
@@ -207,15 +207,28 @@ navigator.serviceWorker?.addEventListener('message', (e) => e.data?.lien && ouvr
 /* séance en cours */
 let S = null, anim = 0, son = null, veille = null;
 const bip = (f = 880) => { try { const o = son.createOscillator(), g = son.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.25, son.currentTime); g.gain.exponentialRampToValueAtTime(0.001, son.currentTime + 0.5); o.connect(g).connect(son.destination); o.start(); o.stop(son.currentTime + 0.5); } catch {} };
+// Son choisi pour les séances : un rythme fabriqué par l'app, ou « moi » pour garder sa propre musique
+const SONS = [['afro', 'Afro'], ['club', 'Club'], ['moi', 'Ma musique']], sonDe = () => R().son || 'afro';
+let essaiSon = 0, reposSon = 0;
+const dortSon = () => { clearTimeout(reposSon); reposSon = setTimeout(() => { try { son?.suspend(); } catch {} }, 1000); };
+const ouvreSon = () => { clearTimeout(reposSon); RYTHME.mode(sonDe()); try { son = son || new (window.AudioContext || window.webkitAudioContext)(); son.resume(); } catch {} };
+// La voix parle de temps en temps : au départ, après une série sur trois, avant la toute dernière et à la fin
+const MOTS = ['Continue comme ça', 'Bien joué', 'Tu gères', 'Beau travail', 'Encore un effort', 'Allez, on lâche rien'];
+let mot = Math.floor(Math.random() * MOTS.length);
+const encourage = () => {
+  if (!S) return VOIX.coupe(); if (S.muet || sonDe() === 'moi') return VOIX.coupe(); if (S.dit === S.faites) return; S.dit = S.faites;
+  if (S.v === 'fin') VOIX.dis('Séance finie, bravo'); else if (!S.faites) VOIX.dis("C'est parti"); else if (S.i === S.l.length - 1 && S.n === series() - 1) VOIX.dis('Dernière série, donne tout'); else if (S.faites % 3 === 0) VOIX.dis(MOTS[mot++ % MOTS.length]);
+};
+const rythme = () => { encourage(); clearTimeout(essaiSon); RYTHME.regle(son, S && V.v === 'seance' && S.v !== 'fin' && !S.muet ? { style: sonDe(), niv: S.v === 'repos' || S.v === 'pause' ? 0 : S.n + 1 >= series() ? 2 : 1, exo: S.i, fin: S.v === 'repos' ? S.fin : 0 } : null); if (!S || S.v === 'fin') dortSon(); };
 const seanceVue = () => { const k = auj(); if (V.j != null) return V.j; if (V.k && !faite(V.k)) return seance(V.k) ?? 0; for (let i = 0; i < 8; i++) { const d = plusJ(k, i); if (seance(d) != null && !faite(d)) return seance(d); } return 0; };
 P.seance = () => {
   if (S) return S.v === 'fin' ? P.fin() : P.exo();
   const j = seanceVue(), l = exosPour(j, R());
-  return ['seance', `<h1>${programme(R())[j][0]}</h1>${R().n > 1 ? `<div class="onglets">${programme(R()).slice(0, Math.max(R().n, j + 1)).map(([t], i) => `<button data-a="type" data-v="${i}" aria-label="Séance ${i + 1}, ${t}" aria-pressed="${i === j}">${i + 1}</button>`).join('')}</div>` : ''}<div class="corps">${peint(l.flatMap((x) => x[1][5]))}</div><div class="exos">${l.map(([, e]) => `<div><h3>${e[0]}</h3><p>${series()} séries de ${e[2]}${e[3] === 'secondes' ? ' s' : e[3] === 'par jambe' ? ' par jambe' : ''}</p></div>`).join('')}</div><div class="boutons bas depart">${bt('Je commence, ' + duree(j) + ' minutes', 'go', j, 'fort')}</div>`];
+  return ['seance', `<h1>${programme(R())[j][0]}</h1>${R().n > 1 ? `<div class="onglets">${programme(R()).slice(0, Math.max(R().n, j + 1)).map(([t], i) => `<button data-a="type" data-v="${i}" aria-label="Séance ${i + 1}, ${t}" aria-pressed="${i === j}">${i + 1}</button>`).join('')}</div>` : ''}<div class="onglets sons" role="group" aria-label="Musique">${SONS.map(([v, t]) => `<button data-a="son" data-v="${v}" aria-pressed="${v === sonDe()}">${t}</button>`).join('')}</div><div class="corps">${peint(l.flatMap((x) => x[1][5]))}</div><div class="exos">${l.map(([, e]) => `<div><h3>${e[0]}</h3><p>${series()} séries de ${e[2]}${e[3] === 'secondes' ? ' s' : e[3] === 'par jambe' ? ' par jambe' : ''}</p></div>`).join('')}</div><div class="boutons bas depart">${bt('Je commence, ' + duree(j) + ' minutes', 'go', j, 'fort')}</div>`];
 };
 P.exo = () => {
   const [id, e] = S.l[S.i], sec = e[3] === 'secondes', kg = kgDe(id, R()), rs = Math.max(0, Math.ceil((S.fin - Date.now()) / 1000));
-  const page = `<div class="tete"><h2 style="flex:1">${e[0]}</h2>${rond('gauche', 'exo', 'Exercice précédent', -1)}${rond('droite', 'exo', 'Exercice suivant', 1)}</div><div class="compte"><div><p style="color:var(--abricot)">${e[1]}</p><p class="geant" id="nb">${S.v === 'pause' ? S.reste : S.v === 'pret' || S.v === 'tient' ? rs : e[2]}</p><p class="unite" style="font-size:26px">${S.v === 'pret' ? 'prépare-toi' : e[3]}</p></div><div class="corps">${peint(e[5])}</div></div><div class="fig" id="fig">${FIG_SVG}</div><p>${e[7]}</p><div class="series">${[...Array(series())].map((_, i) => `<i class="${i < S.n ? 'fait' : i === S.n ? 'la' : ''}"></i>`).join('')}</div>` +
+  const page = `<div class="tete"><h2 style="flex:1">${e[0]}</h2>${sonDe() === 'moi' ? '' : rond('note', 'muet', 'Musique').replace('<button', `<button aria-pressed="${!S.muet}"`)}${rond('gauche', 'exo', 'Exercice précédent', -1)}${rond('droite', 'exo', 'Exercice suivant', 1)}</div><div class="compte"><div><p style="color:var(--abricot)">${e[1]}</p><p class="geant" id="nb">${S.v === 'pause' ? S.reste : S.v === 'pret' || S.v === 'tient' ? rs : e[2]}</p><p class="unite" style="font-size:26px">${S.v === 'pret' ? 'prépare-toi' : e[3]}</p></div><div class="corps">${peint(e[5])}</div></div><div class="fig" id="fig">${FIG_SVG}</div><p>${e[7]}</p><div class="series">${[...Array(series())].map((_, i) => `<i class="${i < S.n ? 'fait' : i === S.n ? 'la' : ''}"></i>`).join('')}</div>` +
     `<div class="poids">${[1, 3, 4].includes(e[4]) ? `<h2>${String(kg).replace('.', ',')} kg</h2><p>${e[4] === 4 ? 'sur la machine' + ((R().kg || {})[id] == null ? ', à confirmer' : '') : 'dans ton sac'}</p>${rond('moins', 'kg', 'Moins lourd', id + '|-1')}${rond('plus', 'kg', 'Plus lourd', id + '|1')}` : e[4] === 2 ? '<h2>Élastique</h2><p>Pieds écartés, plus dur</p>' : '<p>Sans poids</p>'}</div><div class="boutons">${bt('Arrêter', 'stop', '', '', 'style="flex:0 0 100px"')}${bt(sec ? { exo: 'Je démarre', pret: 'Annuler', tient: 'Pause', pause: 'Je reprends' }[S.v] || 'Je démarre' : 'Terminé', sec ? 'temps' : 'serie', '', 'fort')}</div>`;
   if (S.v !== 'repos') return ['seance', page, 1];
   const [, x] = S.l[S.i], c = `<h1 style="font-size:58px">Souffle</h1><p class="t n">${rs}</p><h2>${x[0]}</h2><p>Série ${S.n + 1} sur ${series()}, ${x[2]} ${x[3]}</p><div class="boutons" style="margin-top:18px">${bt('Je reprends', 'reprend', '', 'noir')}</div>`;
@@ -315,7 +328,7 @@ function dessine() {
   app.className = (V.v === 'debut' ? 'debut ' : '') + (large ? 'large' : '') + (ordi() ? ` o-${pg}` + (/geant">\d\d:/.test(h) ? ' hm' : '') + (h.includes('plat soir') ? ' o-soir' : '') : '');
   app.innerHTML = `<main>${h}</main>${on ? nav(ordi() ? ici : on) : ''}${f ? `<div class="feuille" role="dialog" aria-modal="true"><div>${f}</div></div>` : ''}`;
   if (foc) [...app.querySelectorAll('[data-a]')].find((b) => b.dataset.a === foc[0] && b.dataset.v === foc[1])?.focus({ preventScroll: true });
-  if (S && V.v === 'seance') { av = performance.now(); tourne(); }
+  rythme(); if (S && V.v === 'seance') { av = performance.now(); tourne(); }
 }
 const douce = () => { if (app.contains(document.activeElement) && document.activeElement.matches('input')) attente = true; else if (!(S && V.v === 'seance')) dessine(); };
 app.addEventListener('focusout', () => setTimeout(() => attente && douce(), 0));
@@ -349,7 +362,9 @@ const X = {
   nb: (d) => { modif('reglages', (o) => { o.n = Math.max(1, Math.min(5, R().n + +d)); }); dessine(); }, debut: () => { Q = null; va('debut'); },
   q: (v) => { const [k, x] = v.split('|'); if (k === 'n') Q.n = Math.max(1, Math.min(5, Q.n + +x)); else if (k === 'niv') Q.niv = +x; else if (k === 'lieu') Q.lieu = x; else if (k === 'e') { if (Q.e === 3 && +x > 0) { modif('reglages', (o) => { if (o.niv !== Q.niv) o.prog = {}; Object.assign(o, { obj: Q.obj, n: Q.n, niv: Q.niv, mat: Q.mat, lieu: Q.lieu, fait: 1 }); if (!o.depuis) { o.depuis = auj(); o.depuisM = mnt(); } }); Q = null; V = { v: 'jour' }; pile.length = 0; } else Q.e += +x; scrollTo(0, 0); } else { const y = k === 'obj' ? +x : x; Q[k] = Q[k].includes(y) ? Q[k].filter((z) => z !== y) : [...Q[k], y]; } dessine(); },
   seance: (k) => { pile.push(V); V = { v: 'seance', k }; dessine(); scrollTo(0, 0); }, type: (j) => { V.j = +j; dessine(); },
-  go: (j) => { try { son = son || new (window.AudioContext || window.webkitAudioContext)(); son.resume(); } catch {} try { navigator.wakeLock?.request('screen').then((w) => { veille = w; }, () => {}); } catch {} S = { v: 'exo', j: +j, l: exosPour(+j, R()), i: 0, n: 0, faites: 0 }; dessine(); scrollTo(0, 0); },
+  son: (v) => { modif('reglages', (o) => { o.son = v; }); ouvreSon(); dessine(); if (v !== 'moi') { RYTHME.regle(son, { style: v, niv: 2, exo: 0, fin: 0 }); essaiSon = setTimeout(() => { RYTHME.regle(null); dortSon(); }, 5000); } },
+  muet: () => { S.muet = !S.muet; dessine(); },
+  go: (j) => { ouvreSon(); try { navigator.wakeLock?.request('screen').then((w) => { veille = w; }, () => {}); } catch {} S = { v: 'exo', j: +j, l: exosPour(+j, R()), i: 0, n: 0, faites: 0 }; dessine(); scrollTo(0, 0); },
   exo: (d) => { S.i = (S.i + +d + S.l.length) % S.l.length; S.n = 0; S.v = 'exo'; mk = 0; dessine(); }, serie: suiteSerie, reprend: () => { S.v = 'exo'; dessine(); },
   temps: () => { if (S.v === 'pret') S.v = 'exo'; else if (S.v === 'tient') { S.reste = Math.max(1, Math.ceil((S.fin - Date.now()) / 1000)); S.v = 'pause'; } else if (S.v === 'pause') { S.fin = Date.now() + S.reste * 1000; S.v = 'tient'; } else { S.v = 'pret'; S.fin = Date.now() + 3000; } dessine(); },
   stop: () => { F = { t: 'oui', q: 'Arrêter la séance ?', b: 'Arrêter', f: () => { S = null; } }; dessine(); }, avis: (a) => { if (S?.v !== 'fin') return; const x = apres(S.j, R(), Object.keys(S.c || {}).filter((p) => S.c[p] >= series()), +a), t = { 0: 'Plus doux la prochaine fois', 2: 'Un peu plus la prochaine fois' }[a]; modif('reglages', (o) => { o.prog = x.prog; o.kg = x.kg; }); X.finseance(); if (t) note(t); }, finseance: () => { S = null; pile.length = 0; V = { v: 'jour' }; dessine(); scrollTo(0, 0); },
@@ -368,7 +383,7 @@ const X = {
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && X[b.dataset.a]) X[b.dataset.a](b.dataset.v); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && F) X.ferme(); if (e.key === 'Enter' && e.target.id === 'paye') X.paye(); });
 setInterval(() => { if (pret && V.v === 'jour' && !F) douce(); }, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && pret) { if (S) { try { son?.resume(); } catch {} } else douce(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) RYTHME.regle(null); if (!document.hidden && pret) { if (S) { try { son?.resume(); } catch {} rythme(); } else douce(); } });
 
 /* ---------- liaison avec l'app budget : même base, lecture du reste et envoi des courses payées ---------- */
 async function relie() {
