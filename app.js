@@ -19,6 +19,7 @@ const IC = { plus: 'M5 12h14M12 5v14', moins: 'M5 12h14', ok: 'M5 12.5l4.5 4.5L1
 const rond = (ic, a, lab, v = '') => `<button class="rond" data-a="${a}" data-v="${esc(v)}" aria-label="${esc(lab)}">${trait(IC[ic])}</button>`;
 const bt = (t, a, v = '', c = '', x = '') => `<button class="b ${c}" data-a="${a}" data-v="${esc(v)}" ${x}>${t}</button>`;
 const coche = `<span class="ok">${trait(IC.ok, 16, 4)}</span>`;
+const croix = `<span class="ok" role="img" aria-label="Sauté">${trait(IC.non, 12, 4.5)}</span>`;
 let tNote; const note = (t) => { const n = $('#note'); n.textContent = t; n.hidden = false; clearTimeout(tNote); tNote = setTimeout(() => { n.hidden = true; }, 3500); };
 
 /* ---------- données enregistrées : D[id] = un document ---------- */
@@ -381,7 +382,9 @@ const tourne = () => { if (!anim) anim = requestAnimationFrame(boucle); };
 
 P.semaine = () => {
   const l = plusJ(lundi(auj()), 7 * (V.d || 0)), js = [...Array(7)].map((_, i) => plusJ(l, i)), sc = js.filter((k) => seance(k) != null), f = js.filter(faite).length, m = js.reduce((a, k) => a + TROIS.filter((s) => repas(k, s).ok).length, 0);
-  return ['semaine', `<div class="tete"><h1>Ma semaine</h1>${rond('gauche', 'sem', 'Semaine précédente', -1)}${rond('droite', 'sem', 'Semaine suivante', 1)}</div><div class="ligne"><p>${dateC(js[0])} au ${dateC(js[6])}</p><p>${m ? m + ' repas mangé' + (m > 1 ? 's' : '') : ''}</p></div><div class="duree"><p class="geant">${f}</p><p class="unite">${f > 1 ? 'séances faites' : 'séance faite'}<br> sur ${sc.length}</p></div><div class="sem">${js.map((k) => `<button class="jour ${k === auj() ? 'auj' : ''}" data-a="unjour" data-v="${k}"><span class="d"><h3>${nomJ(k)}</h3><p>${maison(k) ? 'À la maison' : 'Retour ' + hm(retour(k))}</p></span>${seance(k) != null ? `<span class="h ${faite(k) ? 'fait' : ''}">${trait(IC.poids, 26, 2.2)}${ordi() ? (faite(k) ? 'Faite' : 'Séance') : ''}</span>` : ''}${TROIS.map((s) => { const r = repas(k, s); return `<span class="im">${imR(r.p)}${r.ok ? coche : ''}</span>`; }).join('')}</button>`).join('')}</div>`];
+  // Le numéro est à côté de chaque jour : en haut, le mois suffit. Sur ordi, le menu dit déjà « Semaine »
+  const mois = [...new Set([js[0], js[6]].map((k) => MS[jour(k).getMonth()]))].join(' et '), mange = m ? m + ' repas mangé' + (m > 1 ? 's' : '') : '', num = (k) => dateC(k).split(' ')[0], fl = rond('gauche', 'sem', 'Semaine précédente', -1) + rond('droite', 'sem', 'Semaine suivante', 1);
+  return ['semaine', `${ordi() ? '' : '<h1>Ma semaine</h1>'}<div class="duree"><p class="geant">${f}</p><p class="unite">${f > 1 ? 'séances faites' : 'séance faite'}<br> sur ${sc.length}</p></div><div class="tete mois"><div><h2>${mois}</h2><p>${mange}</p></div>${fl}</div><div class="sem">${js.map((k) => `<button class="jour ${k === auj() ? 'auj' : ''}" data-a="unjour" data-v="${k}"><span class="d"><h3>${nomJ(k)} <b>${num(k)}</b></h3><p>${maison(k) ? 'À la maison' : 'Retour ' + hm(retour(k))}</p></span>${seance(k) != null ? `<span class="h ${faite(k) ? 'fait' : ''}">${trait(IC.poids, 26, 2.2)}${ordi() ? (faite(k) ? 'Faite' : 'Séance') : ''}</span>` : ''}${TROIS.map((s) => { const r = repas(k, s), non = !r.ok && rate(k, s); return `<span class="im ${non ? 'saut' : ''}">${imR(r.p)}${r.ok ? coche : non ? croix : ''}</span>`; }).join('')}</button>`).join('')}</div>`];
 };
 
 /* courses : ce qu'il faut pour aujourd'hui et les 2 jours suivants */
