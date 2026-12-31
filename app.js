@@ -215,7 +215,14 @@ const ouvre = (l) => { const q = new URLSearchParams(String(l).split('?')[1] || 
 navigator.serviceWorker?.addEventListener('message', (e) => e.data?.lien && ouvre(e.data.lien));
 
 /* séance en cours */
-let S = null, anim = 0, son = null, veille = null;
+let S = null, anim = 0, son = null, veille = null, demandeV = false;
+// Écran allumé pendant la séance. Le téléphone reprend la main dès qu'on quitte l'app un instant : on redemande au retour et à chaque changement d'écran
+const enSeance = () => !!S && S.v !== 'fin' && V.v === 'seance';
+const eveille = () => {
+  if (!enSeance()) { const w = veille; veille = null; w?.release().catch(() => {}); return; }
+  if (document.hidden || demandeV || veille && !veille.released || !navigator.wakeLock) return;
+  demandeV = true; navigator.wakeLock.request('screen').then((w) => { veille = w; demandeV = false; if (!enSeance()) eveille(); }, () => { demandeV = false; });
+};
 const bip = (f = 880) => { try { const o = son.createOscillator(), g = son.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.25, son.currentTime); g.gain.exponentialRampToValueAtTime(0.001, son.currentTime + 0.5); o.connect(g).connect(son.destination); o.start(); o.stop(son.currentTime + 0.5); } catch {} };
 // Réglages : musique (afro ou club, au hasard à chaque séance) et voix, séparées. Musique coupée : on garde celle du téléphone
 const musique = () => { const r = R(); return r.musique ?? r.son !== 'moi'; }, voix = () => R().voix !== false;
@@ -278,7 +285,7 @@ const avance = () => {
 };
 // L'exercice qui vient après, ou rien si c'est la toute dernière série
 const suivantDe = () => S.t ? S.l[S.i + 1] || (S.n + 1 < series() ? S.l[0] : null) : S.n + 1 < series() ? S.l[S.i] : S.l[S.i + 1] || null;
-const finit = () => { S.v = 'fin'; bip(990); try { veille?.release(); } catch {} dessine(); };
+const finit = () => { S.v = 'fin'; bip(990); dessine(); };
 // Échauffement ou étirement suivant. Après le dernier : premier exercice, ou fin de la séance
 const etire = (k) => { if (k >= S.g.length) { if (S.g !== CHAUFFE) return finit(); S.k = null; S.v = 'exo'; mk = 0; return dessine(); } S.k = k; S.v = 'place'; S.fin = Date.now() + PLACE * 1000; mk = 0; dessine(); };
 // Les séries sont enregistrées avant les étirements : les passer ne fait rien perdre
@@ -417,7 +424,7 @@ function dessine() {
   app.innerHTML = `<main>${h}</main>${on ? nav(ordi() ? ici : on) : ''}${f ? `<div class="feuille" role="dialog" aria-modal="true"><div>${f}</div></div>` : ''}`;
   if (foc) [...app.querySelectorAll('[data-a]')].find((b) => b.dataset.a === foc[0] && b.dataset.v === foc[1])?.focus({ preventScroll: true });
   if (V.v === 'seance' && !S) cadre();
-  if (S) charge3(); rythme(); if (S && V.v === 'seance') { av = performance.now(); tourne(); }
+  if (S) charge3(); eveille(); rythme(); if (S && V.v === 'seance') { av = performance.now(); tourne(); }
 }
 const douce = () => { if (app.contains(document.activeElement) && document.activeElement.matches('input')) attente = true; else if (!(S && V.v === 'seance')) dessine(); };
 app.addEventListener('focusout', () => setTimeout(() => attente && douce(), 0));
@@ -455,7 +462,7 @@ const X = {
   seance: (k) => { pile.push(V); V = { v: 'seance', k }; dessine(); scrollTo(0, 0); },
   musique: () => { const v = !musique(); modif('reglages', (o) => { o.musique = v; }); ouvreSon(); dessine(); if (v) { RYTHME.regle(son, { style: auHasard(), niv: 2, exo: 0, fin: 0 }); essaiSon = setTimeout(() => { RYTHME.regle(null); dortSon(); }, 5000); } },
   voix: () => { const v = !voix(); modif('reglages', (o) => { o.voix = v; }); dessine(); if (v) VOIX.dis(MOTS[0]); },
-  go: (j) => { S = { v: 'exo', j: +j, l: exosPour(+j, R()), i: 0, n: 0, faites: 0, t: enTours(R()), g: CHAUFFE, style: auHasard() }; ouvreSon(); try { navigator.wakeLock?.request('screen').then((w) => { veille = w; }, () => {}); } catch {} etire(0); scrollTo(0, 0); },
+  go: (j) => { S = { v: 'exo', j: +j, l: exosPour(+j, R()), i: 0, n: 0, faites: 0, t: enTours(R()), g: CHAUFFE, style: auHasard() }; ouvreSon(); etire(0); scrollTo(0, 0); },
   exo: recule, passe: () => etire(S.k + 1), finetire: finit, serie: suiteSerie, reprend: () => { S.v = 'exo'; dessine(); },
   temps: () => { if (S.v === 'pret') S.v = 'exo'; else if (S.v === 'tient') { S.reste = Math.max(1, Math.ceil((S.fin - Date.now()) / 1000)); S.v = 'pause'; } else if (S.v === 'pause') { S.fin = Date.now() + S.reste * 1000; S.v = 'tient'; } else { S.v = 'pret'; S.fin = Date.now() + 3000; } dessine(); },
   stop: () => { F = { t: 'oui', q: 'Arrêter la séance ?', b: 'Arrêter', f: () => { S = null; } }; dessine(); }, avis: (a) => { if (S?.v !== 'fin') return; const x = apres(S.j, R(), Object.keys(S.c || {}).filter((p) => S.c[p] >= series()), +a), t = { 0: 'Plus doux la prochaine fois', 2: 'Un peu plus la prochaine fois' }[a]; modif('reglages', (o) => { o.prog = x.prog; o.kg = x.kg; }); X.finseance(); if (t) note(t); }, finseance: () => { S = null; pile.length = 0; V = { v: 'jour' }; dessine(); scrollTo(0, 0); },
@@ -474,7 +481,7 @@ const X = {
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && X[b.dataset.a]) X[b.dataset.a](b.dataset.v); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && F) X.ferme(); if (e.key === 'Enter' && e.target.id === 'paye') X.paye(); });
 setInterval(() => { if (pret && V.v === 'jour' && !F) douce(); }, 60000);
-document.addEventListener('visibilitychange', () => { if (document.hidden) RYTHME.regle(null); if (!document.hidden && pret) { if (S) { try { son?.resume(); } catch {} rythme(); } else douce(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) RYTHME.regle(null); if (!document.hidden && pret) { if (S) { eveille(); try { son?.resume(); } catch {} rythme(); } else douce(); } });
 
 /* ---------- liaison avec l'app budget : même base, lecture du reste et envoi des courses payées ---------- */
 async function relie() {
