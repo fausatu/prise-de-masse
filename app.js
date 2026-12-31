@@ -191,7 +191,7 @@ const vaR = () => B.rappels.etat().then((e) => { etatR = e; if (V.v === 'rappels
 P.rappels = () => {
   if (etatR === null) vaR();
   const on = etatR === 'oui', m = motR || { non: "Ajoute l'app à ton écran d'accueil pour recevoir les rappels.", bloque: "Les notifications sont bloquées dans les réglages de ton appareil." }[etatR] || '';
-  return ['jour', `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1>Rappels</h1></div>${etatR === 'pas' ? bt('Activer les rappels', 'rapOn', '', 'fort" style="flex:none') : ''}${m ? `<p role="status">${m}</p>` : ''}<div class="raps">${RAP.map(([k, t]) => `<button class="reg" role="switch" aria-checked="${rap(k)}" data-a="rap" data-v="${k}"><h3>${t}</h3><span class="inter"></span></button>`).join('')}</div>${on ? `<div class="outils">${bt('Envoyer un essai', 'rapEssai')}${bt('Tout arrêter', 'rapOff')}</div>` : ''}`];
+  return ['jour', `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1>Rappels</h1></div>${etatR === 'pas' ? bt('Activer les rappels', 'rapOn', '', 'fort bphoto" style="flex:none') : ''}${m ? `<p role="status">${m}</p>` : ''}<div class="raps">${RAP.map(([k, t]) => `<button class="reg" role="switch" aria-checked="${rap(k)}" data-a="rap" data-v="${k}"><h3>${t}</h3><span class="inter"></span></button>`).join('')}</div>${on ? `<div class="outils">${bt('Envoyer un essai', 'rapEssai')}${bt('Tout arrêter', 'rapOff')}</div>` : ''}`];
 };
 function prochains() {
   const l = [], n = Date.now(), pose = (id, k, m, titre, texte, lien) => { const d = jour(k); d.setHours(0, m, 0, 0); if (+d > n) l.push({ id: id + '-' + k, quand: d.toISOString(), titre, texte, lien: './?' + lien }); };
@@ -392,14 +392,30 @@ P.courses = () => {
 const photos = () => Object.keys(D).filter((k) => k.startsWith('ph-')).map((k) => ({ k, d: k.slice(3), id: D[k].id })).sort((a, b) => (a.d < b.d ? -1 : 1));
 const phDue = (k) => { const l = photos(); return k === auj() && (l.length ? ecart(l[l.length - 1].d, k) >= 14 : jour(k).getDay() === 0); };
 const blob = (p) => B.photo(p.id);
+const vueP = (p, c = '') => { const u = blob(p); return u ? `<img ${c} src="${u}" alt="Photo du ${dateP(p.d)}" loading="lazy" draggable="false">` : ''; };
+const dateP = (k) => dateC(k) + (k.slice(0, 4) === auj().slice(0, 4) ? '' : ' ' + k.slice(0, 4)), ageP = (p, a) => { const n = ecart(a.d, p.d); return n ? n + ' jour' + (n > 1 ? 's' : '') : 'Début'; };
+// Toutes les photos, la plus récente d'abord
 P.photos = () => {
-  const l = photos(), a = l[0], b = l.find((p) => p.k === V.p) || l[l.length - 1];
-  if (!l.length) return ['photos', `<h1>Photos</h1><p>Une photo toutes les 2 semaines, pour voir ton évolution.</p>${sil()}${bt('Prendre ma première photo', 'va', 'prendre', 'fort')}`];
-  const n = ecart(a.d, b.d), pr = plusJ(l[l.length - 1].d, 14);
-  return ['photos', `<h1>Photos</h1><div class="duree"><p class="geant">${n}</p><p class="unite">jour${n > 1 ? 's' : ''}<br><span style="font:500 17px 'Inter Tight';text-transform:none;color:#fff">depuis le ${dateC(a.d)}</span></p></div><div class="comp" style="--v:50%"><img src="${blob(b)}" alt="Photo du ${dateC(b.d)}">${a.k !== b.k ? `<img class="av" src="${blob(a)}" alt="Photo du ${dateC(a.d)}"><i></i><span class="tag" style="left:10px">${dateC(a.d)}</span>` : ''}<span class="tag" style="right:10px">${dateC(b.d)}</span>${a.k !== b.k ? '<input id="glisse" type="range" min="0" max="100" value="50" aria-label="Comparer les deux photos">' : ''}</div><div class="mini-photos">${l.map((p) => `<button data-a="photo" data-v="${p.k}" aria-pressed="${p.k === b.k}">${dateC(p.d)}</button>`).join('')}</div><p class="petit">Prochaine photo le ${dateC(pr)}</p><div class="boutons">${bt('Supprimer', 'suppPhoto', b.k)}${bt('Prendre ma photo', 'va', 'prendre', 'fort')}</div>`];
+  const l = photos(), a = l[0], z = l[l.length - 1];
+  if (!l.length) return ['photos', `<h1>Photos</h1><p>Une photo toutes les 2 semaines, pour voir ton évolution.</p>${sil()}${bt('Prendre ma première photo', 'va', 'prendre', 'fort bphoto" style="flex:none')}`];
+  return ['photos', `<h1>Photos</h1><div class="duree"><p class="geant">${l.length}</p><p class="unite">photo${l.length > 1 ? 's' : ''}<br><span class="dep">depuis le ${dateP(a.d)}</span></p></div><p class="petit">Prochaine photo le ${dateC(plusJ(z.d, 14))}</p><div class="galerie">${[...l].reverse().map((p) => `<button data-a="ouvrePhoto" data-v="${p.k}">${vueP(p)}<span><b>${dateP(p.d)}</b>${ageP(p, a)}</span></button>`).join('')}</div><div class="boutons">${l.length > 1 ? bt('Comparer', 'compare', '', 'bphoto', 'style="flex:0 0 116px"') : ''}${bt('Prendre ma photo', 'va', 'prendre', 'fort bphoto')}</div>`, 1];
 };
+// Une photo en grand, entière. On passe de l'une à l'autre avec les flèches ou en glissant
+P.laphoto = () => {
+  const l = photos(), i = l.findIndex((p) => p.k === V.p), p = l[i]; if (!p) return P.photos();
+  return ['photos', `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1>${dateP(p.d)}</h1></div><div class="vue">${vueP(p)}${i ? rond('gauche', 'photo', 'Photo précédente', l[i - 1].k) : ''}${l[i + 1] ? rond('droite', 'photo', 'Photo suivante', l[i + 1].k) : ''}<span class="tag">${ageP(p, l[0])}</span></div><div class="boutons">${bt('Supprimer', 'suppPhoto', p.k, 'bphoto')}${l.length > 1 ? bt('Comparer', 'compare', p.k, 'fort bphoto') : ''}</div>`, 1];
+};
+// La première photo contre celle choisie
+P.compare = () => {
+  const l = photos(), a = l[0], b = l.slice(1).find((p) => p.k === V.p) || l[l.length - 1]; if (l.length < 2) return P.photos();
+  const n = ecart(a.d, b.d);
+  return ['photos', `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1>${n} jour${n > 1 ? 's' : ''}</h1></div><div class="comp" style="--v:50%">${vueP(b)}${vueP(a, 'class="av"')}<i></i><span class="tag" style="left:10px">${dateP(a.d)}</span><span class="tag" style="right:10px">${dateP(b.d)}</span><input id="glisse" type="range" min="0" max="100" value="50" aria-label="Comparer les deux photos"></div><div class="mini-photos">${l.slice(1).map((p) => `<button data-a="photo" data-v="${p.k}" aria-pressed="${p.k === b.k}" aria-label="${dateP(p.d)}">${vueP(p)}</button>`).join('')}</div>`, 1];
+};
+let doigt = null;
+app.addEventListener('touchstart', (e) => { const t = e.touches[0]; doigt = e.touches.length === 1 && e.target.closest('.vue') ? [t.clientX, t.clientY] : null; }, { passive: true });
+app.addEventListener('touchend', (e) => { if (!doigt) return; const t = e.changedTouches[0], x = t.clientX - doigt[0], y = t.clientY - doigt[1]; doigt = null; if (Math.abs(x) < 50 || Math.abs(x) < 1.5 * Math.abs(y)) return; const l = photos(), p = l[l.findIndex((q) => q.k === V.p) + (x < 0 ? 1 : -1)]; if (p) X.photo(p.k); });
 const sil = () => '<div class="sil"><svg viewBox="0 0 200 260" role="img" aria-label="Silhouette pour te placer"><g fill="none" stroke="#f2ae7b" stroke-width="2.5" stroke-dasharray="9 7" stroke-linecap="round"><circle cx="100" cy="62" r="32"/><path d="M84 94v14C56 114 36 122 32 150L22 258M116 94v14c28 6 48 14 52 42l10 108"/></g></svg></div>';
-P.prendre = () => ['photos', `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1 style="font-size:38px">${dateC(auj())}</h1></div>${sil()}<h2>Toujours pareil</h2><p>Même endroit, même lumière</p>${bt('Prendre la photo', 'photographie', '', 'fort" style="flex:none')}`];
+P.prendre = () => ['photos', `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1 style="font-size:38px">${dateC(auj())}</h1></div>${sil()}<h2>Toujours pareil</h2><p>Même endroit, même lumière</p>${bt('Prendre la photo', 'photographie', '', 'fort bphoto" style="flex:none')}`];
 async function compresse(f, c = 1400) { const u = URL.createObjectURL(f), i = new Image(); i.src = u; await i.decode(); const e = Math.min(1, c / Math.max(i.naturalWidth, i.naturalHeight)), cv = document.createElement('canvas'); cv.width = Math.round(i.naturalWidth * e); cv.height = Math.round(i.naturalHeight * e); cv.getContext('2d').drawImage(i, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); return new Promise((r, j) => cv.toBlob((b) => (b ? r(b) : j(new Error('image'))), 'image/jpeg', 0.85)); }
 let pour = null; $('#fichier').addEventListener('change', async (e) => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -484,7 +500,7 @@ const X = {
   coche: (g) => { modif('courses', (o) => { o.c = o.c || {}; if (o.c[g]) delete o.c[g]; else o.c[g] = 1; }); dessine(); }, toutcoche: () => { const l = liste().l; modif('courses', (o) => { o.c = o.c || {}; l.forEach((x) => { o.c[x.g] = 1; }); }); dessine(); },
   payer: () => { F = { t: 'payer', val: liste().pris.reduce((a, x) => a + x.p, 0).toFixed(2).replace('.', ',') }; dessine(); $('#paye').select(); },
   paye: () => { const t = parseFloat(String(F.val).replace(',', '.')); if (!(t >= 0 && t < 1000)) return note('Écris un montant, par exemple 12,50'); const l = liste().pris; modif('courses', (o) => { o.stock = o.stock || {}; o.achats = o.achats || {}; l.forEach((x) => { o.stock[x.g] = auj(); }); o.c = {}; o.achats['a' + Date.now()] = { d: auj(), t: Math.round(t * 100) / 100 }; }); F = null; dessine(); relie(); },
-  photo: (k) => { V.p = k; dessine(); }, photographie: () => { pour = 'moi'; $('#fichier').click(); },
+  ouvrePhoto: (k) => va('laphoto', { p: k }), compare: (k) => va('compare', { p: k }), photo: (k) => { V.p = k; dessine(); }, photographie: () => { pour = 'moi'; $('#fichier').click(); },
   suppPhoto: (k) => { F = { t: 'oui', q: 'Supprimer cette photo ?', b: 'Supprimer', f: () => { const id = D[k]?.id; garde(k, null); V = { v: 'photos' }; if (id) assets?.delete(id).catch(() => {}); } }; dessine(); },
   ajout: () => { F = { t: 'ajout' }; A = { n: '', m: '', i: '', s: 'r' }; dessine(); }, amom: (v) => { A.s = v; dessine(); }, aphoto: () => { pour = 'plat'; $('#fichier').click(); },
   aok: () => { const n = (A.n || '').trim(), m = parseInt(A.m, 10); if (!n) return note('Donne un nom à ton plat'); if (/saumon/i.test(n + A.i)) return note('Le saumon est dans « Jamais »'); if (!(m > 0 && m < 300)) return note('Écris les minutes, par exemple 15'); const l = (A.i || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 12), c = (x) => Object.keys(ING).find((g) => ING[g][0].toLowerCase() === x.toLowerCase()) || x; garde('pl-' + Date.now().toString(36), { n, m, s: A.s || 'r', q: l, i: l.map(c), e: [], t: 'aime', ...(A.photo ? { photo: A.photo } : {}) }); F = null; dessine(); note('Plat ajouté'); },
