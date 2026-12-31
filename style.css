@@ -22,7 +22,7 @@ nav button { flex: 1; max-width: 110px; height: 52px; text-align: center; text-t
 .ligne { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; color: var(--fonte); }
 .rate, .ligne .rate, .repas .rate { color: var(--framboise); font-weight: 700; }
 .geant { color: var(--abricot); font-size: clamp(100px, 33vw, 150px); line-height: 1.02; font-variant-numeric: tabular-nums; letter-spacing: -.01em; margin-left: -4px; }
-.duree { display: flex; align-items: flex-end; gap: 14px; } .unite { color: var(--abricot); font-size: 30px; padding-bottom: 10px; }
+#app .geant.mot { font-size: min(24vw, 112px); line-height: 1.15; margin-left: -2px; } .duree { display: flex; align-items: flex-end; gap: 14px; } .unite { color: var(--abricot); font-size: 30px; padding-bottom: 10px; }
 .duree .pm { margin-left: auto; align-self: center; display: grid; gap: 8px; }
 .b { flex: 1; min-height: 60px; padding: 8px 12px; border-radius: 10px; background: var(--carbone); font-weight: 700; font-size: 18px; text-align: center; } .b.fort { background: var(--abricot); color: var(--nuit); } .b.noir { background: var(--nuit); color: var(--blanc); } .b:disabled { opacity: .45; cursor: default; }
 .boutons { display: flex; gap: 10px; } .petit { color: var(--fonte); font-size: 16px; }

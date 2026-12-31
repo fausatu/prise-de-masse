@@ -50,7 +50,7 @@ const J = (k) => ({ m: {}, ...lis('j-' + k) });
 const perso = () => Object.keys(D).filter((k) => k.startsWith('pl-')).map((k) => ({ q: [], e: [], i: [], o: '50% 50%', t: 'aime', ...D[k], id: k }));
 const tous = () => [...PLATS, ...perso()], plat = (id) => tous().find((p) => p.id === id);
 const ASSIETTE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><path fill="#57514b" d="M0 0h80v80H0z"/><circle cx="40" cy="40" r="28" fill="#fff"/><circle cx="40" cy="40" r="19" fill="none" stroke="#beb6ac" stroke-width="2"/></svg>');
-const img = (p) => p.photo ? B.photo(p.photo) || ASSIETTE : p.id.startsWith('pl-') ? ASSIETTE : 'img/' + p.id + '.jpg';
+const img = (p) => p.photo ? B.photo(p.photo) || ASSIETTE : p.id.startsWith('pl-') ? ASSIETTE : 'img/' + (p.im || p.id) + '.jpg';
 const im = (p, c = '') => `<img ${c} src="${esc(img(p))}" alt="" style="object-position:${esc(p.o)}">`;
 const statut = (p) => R().st[p.id] || p.t;
 // Jours de retour tardif, jours fériés et heures de retour : dans la base, jamais dans le code
@@ -92,7 +92,14 @@ const options = (k, s) => {
   const o = [base, ...l.map((_, i) => l[(i + d) % l.length].id)].slice(0, 5); if (pris !== 'cmd' && !o.includes(pris)) o[0] = pris;
   return o;
 };
-const rangee = (k, s) => { const r = repas(k, s); return r.ok || k < auj() ? '' : `<div class="choisis" role="radiogroup" aria-label="${NS[s]}">${options(k, s).map((id) => { const p = plat(id), on = id === r.p.id; return `<button role="radio" aria-checked="${on}" aria-label="${esc(p.n)}" data-a="choisis" data-v="${k}|${s}|${id}">${im(p)}</button>`; }).join('')}</div>`; };
+const ronds = (nom, l, pris, a, v = '') => `<div class="choisis" role="radiogroup" aria-label="${nom}">${l.map((p) => `<button role="radio" aria-checked="${p.id === pris}" aria-label="${esc(p.n)}" data-a="${a}" data-v="${v}${p.id}">${im(p)}</button>`).join('')}</div>`;
+// Après un repas sauté, rien à cuisiner. Dehors : ce qui s'achète tout prêt. À la maison : 3 minutes au plus. Le plus nourrissant d'abord, ce qui est déjà mangé en dernier
+const grignotes = (k, s, dehors) => {
+  const vus = [...TROIS, 'grig'].filter((x) => repas(k, x).ok).map((x) => repas(k, x).p.id), rang = (p) => (vus.includes(p.id) ? 9 : 0) + (p.id === 'sap' && s === 'dej' ? 0 : p.id === 'avo' ? 1 : 2);
+  const l = tous().filter((p) => statut(p) === 'aime' && (dehors ? p.d : p.s.includes('g') && p.m <= 3)).sort((a, b) => rang(a) - rang(b)).slice(0, 5);
+  return l.length ? l : [plat('yo')];
+};
+const rangee = (k, s) => { const r = repas(k, s); return r.ok || k < auj() ? '' : ronds(NS[s], options(k, s).map(plat), r.p.id, 'choisis', `${k}|${s}|`); };
 const imR = (p) => p.id === 'cmd' ? '<img src="img/fri.jpg" alt="" style="object-position:70% 50%">' : im(p);
 const poseRepas = (k, s, v) => modif('j-' + k, (o) => { o.m = o.m || {}; o.m[s] = { ...(o.m[s] || {}), ...v }; });
 
@@ -139,7 +146,7 @@ P.jour = () => {
   const grig = repas(k, 'grig'), nc = liste().l.length;
   const extra = `<div class="duo"><button class="mini" data-a="plat" data-v="${k}|grig"><h3>Je grignote</h3><p>${grig.ok ? 'Mangé' : esc(grig.p.n)}</p></button>${phDue(k) ? `<button class="mini" data-a="va" data-v="prendre"><h3>Ma photo</h3><p>À prendre</p></button>` : `<button class="mini" data-a="nav" data-v="courses"><h3>Courses</h3><p>${nc ? nc + ' produit' + (nc > 1 ? 's' : '') : 'Rien à prendre'}</p></button>`}</div>`;
   if (k < auj() || !s && !aFaire) { const d = plusJ(k, 1), r = repas(d, 'pd'), n = 3 - reste.length; return ['jour', tete + titre(k < auj() || n < 3 ? 'Journée finie' : "C'est fait") + `<div class="duree"><p class="geant">${n}</p><p class="unite">repas mangé${n > 1 ? 's' : ''}</p></div><div class="duo">${TROIS.map((y) => rep(k, y)).join('')}</div>` + `<button class="plat" data-a="plat" data-v="${d}|pd">${imR(r.p)}<span class="et"><h2>${esc(r.p.n)}</h2><p>${a ? 'Demain' : nomJ(d)}, petit déj</p></span></button>`, 1]; }
-  if (saute) { const q = repas(k, 'grig').ok ? plat('om') : repas(k, 'grig').p; const p = q.m <= 10 ? q : plat('yo'); return ['jour', tete + titre(NS[saute] + ' sauté', 'rate') + `<div class="duree"><p class="geant">${p.m}</p><p class="unite">minutes</p></div>` + autres(saute) + `<button class="plat" data-a="rattrape" data-v="${saute}|${p.id}">${im(p)}<span class="et"><h2>${esc(p.n)}</h2><p>Pour rattraper</p></span></button><div class="boutons">${bt('Je mange ça', 'rattrape', saute + '|' + p.id, 'fort')}${bt("J'ai déjà mangé", 'mange', k + '|' + saute)}</div>`, 1]; }
+  if (saute) { const dehors = !maison(k) && t < retour(k), l = grignotes(k, saute, dehors), p = l.find((x) => x.id === V.gr) || l[0]; return ['jour', tete + titre(NS[saute] + ' sauté', 'rate') + '<p class="geant mot">Grignote</p>' + autres(saute) + `<div class="plat">${im(p)}<div class="et"><h2>${esc(p.n)}</h2><p>${esc((dehors ? p.d : p.q).join(', '))}</p></div></div>${l.length > 1 ? ronds('À grignoter', l, p.id, 'grignote') : ''}<div class="boutons">${bt('Je mange ça', 'rattrape', saute + '|' + p.id, 'fort')}${bt("J'ai déjà mangé", 'mange', k + '|' + saute)}</div>`, 1]; }
   s = s || 'din'; const r = repas(k, s), soir = s === 'din';
   if (soir) {
     const chez = maison(k), pm = `<div class="pm">${rond('plus', 'ret', 'Rentrer 10 minutes plus tard', k + '|10')}${rond('moins', 'ret', 'Rentrer 10 minutes plus tôt', k + '|-10')}</div>`;
@@ -172,7 +179,7 @@ P.gout = () => {
 };
 P.heures = () => {
   const r = R(), l = [['pd', 'Petit déj', r.pd], ['pdt', 'Petit déj, retour tard', petitDej(1)], ['dej', 'Déjeuner', r.dej]];
-  return ['jour', `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1>Mes heures</h1></div>${l.map(([k, t, h]) => `<div class="reg"><div><h3>${t}</h3><p>${hm(h)}</p></div>${rond('moins', 'heure', t + ', 15 minutes plus tôt', k + '|-15')}${rond('plus', 'heure', t + ', 15 minutes plus tard', k + '|15')}</div>`).join('')}<div class="reg"><div><h3>Séances</h3><p><b>${r.n}</b> par semaine</p></div>${rond('moins', 'nb', 'Une séance de moins', -1)}${rond('plus', 'nb', 'Une séance de plus', 1)}</div><div class="outils">${bt('Musique et voix', 'va', 'son')}${bt('Rappels', 'va', 'rappels')}${bt('Refaire les questions du début', 'debut')}${bt('Me déconnecter', 'sortir')}</div><details><summary>Crédits photos</summary>Unsplash. Trois images créées avec l'IA de Canva. Wikimedia Commons, images recadrées. CC BY 2.0 : Shixart1985, jeffreyw. CC BY-SA 2.0 : FitTasteTic. CC BY-SA 3.0 : Eleassar, Michael J. Bennett, Schwäbin, Jonathunder. CC BY 4.0 : Missvain, Gordana Adzieva. CC BY-SA 4.0 : Стефанија Видовски, Тиверополник, S.C.J.Perera. CC BY 2.0 : Krista, Josefine Stenudd. CC BY-SA 2.5 : Carstor, Rainer Zenz. CC BY-SA 3.0 : Tiia Monto, Jina Lee. CC BY-SA 4.0 : Silar, Filo gèn'. CC0 : stevepb. Et aussi Shisma, E4024, Dira0101, Mutney, Faisal Ahammad, Federica Diliberto, Aboukam, Krzysztof Golik, Monali.mishra, AilinParsa, Bukky658, TrainSimFan, Edithobayaa1, Kalamuh 045, MagdaBarascu, Acabashi, ABDERRAHMANE benamer, Arnaud 25, pita pita granada, Horacio Cambeiro, Calliopejen1.</details>`];
+  return ['jour', `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1>Mes heures</h1></div>${l.map(([k, t, h]) => `<div class="reg"><div><h3>${t}</h3><p>${hm(h)}</p></div>${rond('moins', 'heure', t + ', 15 minutes plus tôt', k + '|-15')}${rond('plus', 'heure', t + ', 15 minutes plus tard', k + '|15')}</div>`).join('')}<div class="reg"><div><h3>Séances</h3><p><b>${r.n}</b> par semaine</p></div>${rond('moins', 'nb', 'Une séance de moins', -1)}${rond('plus', 'nb', 'Une séance de plus', 1)}</div><div class="outils">${bt('Musique et voix', 'va', 'son')}${bt('Rappels', 'va', 'rappels')}${bt('Refaire les questions du début', 'debut')}${bt('Me déconnecter', 'sortir')}</div><details><summary>Crédits photos</summary>Unsplash. Trois images créées avec l'IA de Canva. Wikimedia Commons, images recadrées. CC BY 2.0 : Shixart1985, jeffreyw, jules (stone-soup). CC BY-SA 2.0 : FitTasteTic. CC BY-SA 3.0 : Eleassar, Michael J. Bennett, Schwäbin, Jonathunder. CC BY 4.0 : Missvain, Gordana Adzieva. CC BY-SA 4.0 : Стефанија Видовски, Тиверополник, S.C.J.Perera. CC BY 2.0 : Krista, Josefine Stenudd. CC BY-SA 2.5 : Carstor, Rainer Zenz. CC BY-SA 3.0 : Tiia Monto, Jina Lee. CC BY-SA 4.0 : Silar, Filo gèn'. CC0 : stevepb. Et aussi Shisma, E4024, Dira0101, Mutney, Faisal Ahammad, Federica Diliberto, Aboukam, Krzysztof Golik, Monali.mishra, AilinParsa, Bukky658, TrainSimFan, Edithobayaa1, Kalamuh 045, MagdaBarascu, Acabashi, ABDERRAHMANE benamer, Arnaud 25, pita pita granada, Horacio Cambeiro, Calliopejen1.</details>`];
 };
 
 P.son = () => ['jour', `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1>Musique et voix</h1></div><div class="raps">${[['musique', 'Musique', musique(), musique() ? 'Afro et club, au hasard' : 'Tu mets la tienne'], ['voix', 'Voix', voix(), "Elle te guide et t'encourage"]].map(([a, t, on, p]) => `<button class="reg" role="switch" aria-checked="${on}" data-a="${a}"><div><h3>${t}</h3><p>${p}</p></div><span class="inter"></span></button>`).join('')}</div>`];
@@ -427,7 +434,7 @@ const X = {
   saute: (v) => { const [k, s] = v.split('|'); poseRepas(k, s, { ok: 0, non: 1 }); V = { v: 'jour', ...(k === auj() ? {} : { k }) }; if (k === auj()) pile.length = 0; dessine(); scrollTo(0, 0); },
   passaute: (v) => { const [k, s] = v.split('|'); poseRepas(k, s, { non: 0 }); dessine(); },
   pasmange: (v) => { const [k, s] = v.split('|'); poseRepas(k, s, { ok: 0 }); dessine(); },
-  rattrape: (v) => { const [s, id] = v.split('|'); poseRepas(auj(), s, { p: id }); va('plat', { k: auj(), s }); },
+  grignote: (id) => { V.gr = id; dessine(); }, rattrape: (v) => { const [s, id] = v.split('|'); poseRepas(auj(), s, { p: id }); X.mange(auj() + '|' + s); },
   ret: (v) => { const [k, d] = v.split('|'); modif('j-' + k, (o) => { o.m = o.m || {}; o.ret = Math.min(1420, Math.max(900, retour(k) + +d)); }); dessine(); },
   cmd: (v) => { const [k, s = 'din'] = v.split('|'); poseRepas(k, s, { p: 'cmd', non: 0 }); V = { v: 'jour', ...(k === auj() ? {} : { k }) }; dessine(); }, sansCmd: (k) => { poseRepas(k, 'din', { p: '' }); dessine(); },
   flemme: (v) => { const [k, s, t] = v.split('|'); va('flemme', { k, s, tout: !!t, i: 0 }); }, suivant: () => { V.i = (V.i || 0) + 1; dessine(); },
