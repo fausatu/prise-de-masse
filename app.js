@@ -216,44 +216,67 @@ const ouvreSon = () => { clearTimeout(reposSon); RYTHME.mode(sonDe()); try { son
 const MOTS = ['Continue comme ça', 'Bien joué', 'Tu gères', 'Beau travail', 'Encore un effort', 'Allez, on lâche rien'];
 let mot = Math.floor(Math.random() * MOTS.length);
 const encourage = () => {
-  if (!S) return VOIX.coupe(); if (S.muet || sonDe() === 'moi') return VOIX.coupe(); if (S.dit === S.faites) return; S.dit = S.faites;
-  if (S.v === 'fin') VOIX.dis('Séance finie, bravo'); else if (!S.faites) VOIX.dis("C'est parti"); else if (S.i === S.l.length - 1 && S.n === series() - 1) VOIX.dis('Dernière série, donne tout'); else if (S.faites % 3 === 0) VOIX.dis(MOTS[mot++ % MOTS.length]);
+  if (!S) return VOIX.coupe(); if (S.muet || sonDe() === 'moi') return VOIX.coupe(); const ou = S.v === 'fin' ? 'fin' : S.k != null ? 'etire' : S.faites; if (S.dit === ou) return; S.dit = ou;
+  if (S.v === 'fin') VOIX.dis('Séance finie, bravo'); else if (S.k != null) VOIX.dis("On s'étire, respire"); else if (!S.faites) VOIX.dis("C'est parti"); else if (S.i === S.l.length - 1 && S.n === series() - 1) VOIX.dis('Dernière série, donne tout'); else if (S.faites % 3 === 0) VOIX.dis(MOTS[mot++ % MOTS.length]);
 };
-const rythme = () => { encourage(); clearTimeout(essaiSon); RYTHME.regle(son, S && V.v === 'seance' && S.v !== 'fin' && !S.muet ? { style: sonDe(), niv: S.v === 'repos' || S.v === 'pause' ? 0 : S.n + 1 >= series() ? 2 : 1, exo: S.i, fin: S.v === 'repos' ? S.fin : 0 } : null); if (!S || S.v === 'fin') dortSon(); };
+const rythme = () => { encourage(); clearTimeout(essaiSon); RYTHME.regle(son, S && V.v === 'seance' && S.v !== 'fin' && !S.muet ? { style: sonDe(), niv: S.v === 'repos' || S.v === 'pause' || S.k != null ? 0 : S.n + 1 >= series() ? 2 : 1, exo: S.i, fin: S.v === 'repos' ? S.fin : 0 } : null); if (!S || S.v === 'fin') dortSon(); };
 const seanceVue = () => { const k = auj(); if (V.j != null) return V.j; if (V.k && !faite(V.k)) return seance(V.k) ?? 0; for (let i = 0; i < 8; i++) { const d = plusJ(k, i); if (seance(d) != null && !faite(d)) return seance(d); } return 0; };
 P.seance = () => {
-  if (S) return S.v === 'fin' ? P.fin() : P.exo();
+  if (S) return S.v === 'fin' ? P.fin() : S.k != null ? P.etire() : P.exo();
   const j = seanceVue(), l = exosPour(j, R());
-  return ['seance', `<h1>${programme(R())[j][0]}</h1>${R().n > 1 ? `<div class="onglets">${programme(R()).slice(0, Math.max(R().n, j + 1)).map(([t], i) => `<button data-a="type" data-v="${i}" aria-label="Séance ${i + 1}, ${t}" aria-pressed="${i === j}">${i + 1}</button>`).join('')}</div>` : ''}<div class="onglets sons" role="group" aria-label="Musique">${SONS.map(([v, t]) => `<button data-a="son" data-v="${v}" aria-pressed="${v === sonDe()}">${t}</button>`).join('')}</div><div class="corps">${peint(l.flatMap((x) => x[1][5]))}</div><div class="exos">${l.map(([, e]) => `<div><h3>${e[0]}</h3><p>${series()} séries de ${e[2]}${e[3] === 'secondes' ? ' s' : e[3] === 'par jambe' ? ' par jambe' : ''}</p></div>`).join('')}</div><div class="boutons bas depart">${bt('Je commence, ' + duree(j) + ' minutes', 'go', j, 'fort')}</div>`];
+  return ['seance', `<h1>${programme(R())[j][0]}</h1>${R().n > 1 ? `<div class="onglets">${programme(R()).slice(0, Math.max(R().n, j + 1)).map(([t], i) => `<button data-a="type" data-v="${i}" aria-label="Séance ${i + 1}, ${t}" aria-pressed="${i === j}">${i + 1}</button>`).join('')}</div>` : ''}<div class="onglets sons" role="group" aria-label="Musique">${SONS.map(([v, t]) => `<button data-a="son" data-v="${v}" aria-pressed="${v === sonDe()}">${t}</button>`).join('')}</div><div class="corps">${peint(l.flatMap((x) => x[1][5]))}</div><div class="exos">${l.map(([, e]) => `<div><h3>${e[0]}</h3><p>${series()} séries de ${e[2]}${e[3] === 'secondes' ? ' s' : e[3] === 'par jambe' ? ' par jambe' : ''}</p></div>`).join('')}<div><h3>Étirements</h3><p>${Math.round(dureeEtire() / 60)} minutes</p></div></div><div class="boutons bas depart">${bt('Je commence, ' + duree(j) + ' minutes', 'go', j, 'fort')}</div>`];
 };
 P.exo = () => {
   const [id, e] = S.l[S.i], sec = e[3] === 'secondes', kg = kgDe(id, R()), rs = Math.max(0, Math.ceil((S.fin - Date.now()) / 1000));
   const page = `<div class="tete"><h2 style="flex:1">${e[0]}</h2>${sonDe() === 'moi' ? '' : rond('note', 'muet', 'Musique').replace('<button', `<button aria-pressed="${!S.muet}"`)}${rond('gauche', 'exo', 'Exercice précédent', -1)}${rond('droite', 'exo', 'Exercice suivant', 1)}</div><div class="compte"><div><p style="color:var(--abricot)">${e[1]}</p><p class="geant" id="nb">${S.v === 'pause' ? S.reste : S.v === 'pret' || S.v === 'tient' ? rs : e[2]}</p><p class="unite" style="font-size:26px">${S.v === 'pret' ? 'prépare-toi' : e[3]}</p></div><div class="corps">${peint(e[5])}</div></div><div class="fig" id="fig">${FIG_SVG}</div><p>${e[7]}</p><div class="series">${[...Array(series())].map((_, i) => `<i class="${i < S.n ? 'fait' : i === S.n ? 'la' : ''}"></i>`).join('')}</div>` +
     `<div class="poids">${[1, 3, 4].includes(e[4]) ? `<h2>${String(kg).replace('.', ',')} kg</h2><p>${e[4] === 4 ? 'sur la machine' + ((R().kg || {})[id] == null ? ', à confirmer' : '') : 'dans ton sac'}</p>${rond('moins', 'kg', 'Moins lourd', id + '|-1')}${rond('plus', 'kg', 'Plus lourd', id + '|1')}` : e[4] === 2 ? '<h2>Élastique</h2><p>Pieds écartés, plus dur</p>' : '<p>Sans poids</p>'}</div><div class="boutons">${bt('Arrêter', 'stop', '', '', 'style="flex:0 0 100px"')}${bt(sec ? { exo: 'Je démarre', pret: 'Annuler', tient: 'Pause', pause: 'Je reprends' }[S.v] || 'Je démarre' : 'Terminé', sec ? 'temps' : 'serie', '', 'fort')}</div>`;
   if (S.v !== 'repos') return ['seance', page, 1];
-  const [, x] = S.l[S.i], c = `<h1 style="font-size:58px">Souffle</h1><p class="t n">${rs}</p><h2>${x[0]}</h2><p>Série ${S.n + 1} sur ${series()}, ${x[2]} ${x[3]}</p><div class="boutons" style="margin-top:18px">${bt('Je reprends', 'reprend', '', 'noir')}</div>`;
+  const [, x] = S.l[S.i], c = `<h1 style="font-size:58px">Souffle</h1><p class="t n">${rs}</p><h2>${x[0]}</h2><p>${S.t ? 'Tour' : 'Série'} ${S.n + 1} sur ${series()}, ${x[2]} ${x[3]}</p><div class="boutons" style="margin-top:18px">${bt('Je reprends', 'reprend', '', 'noir')}</div>`;
   return ['seance', `<div class="repos"><div class="c dessus" aria-hidden="true">${c.replace('<button', '<button tabindex="-1"')}</div><div class="fond" id="fond"><div class="c">${c}</div></div>${''}</div><button id="reprendre" class="b noir" data-a="reprend" style="position:fixed;z-index:9;left:max(20px,calc(50% - 260px));right:max(20px,calc(50% - 260px));bottom:max(20px,env(safe-area-inset-bottom))">Je reprends</button>`];
 };
+P.etire = () => {
+  const [, nom, zone, sec, z, aide] = ETIRE[S.k], place = S.v === 'place', rs = Math.max(0, Math.ceil((S.fin - Date.now()) / 1000));
+  return ['seance', `<div class="tete"><h2 style="flex:1">${nom}</h2></div><div class="compte"><div><p style="color:var(--abricot)">${zone}</p><p class="geant" id="nb">${rs}</p><p class="unite" style="font-size:26px">${place ? 'prépare-toi' : 'secondes'}</p></div><div class="corps">${peint(z)}</div></div><div class="fig" id="fig">${FIG_SVG}</div><p>${aide}</p><div class="series">${ETIRE.map((_, i) => `<i class="${i < S.k ? 'fait' : i === S.k ? 'la' : ''}"></i>`).join('')}</div><div class="poids"><p>${place ? sec + ' secondes' : 'Respire'}</p></div><div class="boutons">${bt('Finir', 'finetire', '', '', 'style="flex:0 0 100px"')}${bt('Passer', 'passe', '', 'fort')}</div>`, 1];
+};
 P.fin = () => ['seance', `<h1>Séance finie</h1><p class="geant" style="font-size:min(60vw,300px)">${S.faites}</p><h2 style="color:var(--abricot)">séries faites</h2><p>${programme(R())[S.j][0]}</p><div class="boutons bas">${['Trop dur', 'Bien', 'Facile'].map((t, i) => bt(t, 'avis', i, i === 1 ? 'fort' : '')).join('')}</div>`];
+// Passe à la série suivante. Faux quand la séance est finie
+const avance = () => {
+  const l = S.l.length, n = series();
+  if (S.t) { if (S.i + 1 < l) S.i++; else if (S.n + 1 < n) { S.i = 0; S.n++; } else return false; }
+  else if (S.n + 1 < n) S.n++; else if (S.i + 1 < l) { S.i++; S.n = 0; } else return false;
+  return true;
+};
+const finit = () => { S.v = 'fin'; bip(990); try { veille?.release(); } catch {} dessine(); };
+// Étirement suivant, ou fin de la séance après le dernier
+const etire = (k) => { if (k >= ETIRE.length) return finit(); S.k = k; S.v = 'place'; S.fin = Date.now() + PLACE * 1000; mk = 0; dessine(); };
+// Les séries sont enregistrées avant les étirements : les passer ne fait rien perdre
+const termine = () => { bip(990); const k = auj(); modif('j-' + k, (o) => { o.m = o.m || {}; o.s = { v: 2, j: S.j, nom: programme(R())[S.j][0], series: S.faites, a: Date.now() }; }); etire(0); };
+// Flèches. En tours, on passe d'un exercice à l'autre sans perdre le tour en cours
+const bouge = (d) => {
+  if (!S.t) { S.i = (S.i + d + S.l.length) % S.l.length; S.n = 0; }
+  else if (d > 0) { if (!avance()) { if (S.faites) return termine(); S.i = S.n = 0; } }
+  else if (S.i) S.i--; else if (S.n) { S.n--; S.i = S.l.length - 1; }
+  S.v = 'exo'; mk = 0; dessine();
+};
 const suiteSerie = () => {
-  S.faites++; const pl = S.l[S.i][2]; S.c = S.c || {}; S.c[pl] = (S.c[pl] || 0) + 1; bip(660); if (S.n + 1 < series()) S.n++; else if (S.i + 1 < S.l.length) { S.i++; S.n = 0; } else { S.v = 'fin'; bip(990); const k = auj(); modif('j-' + k, (o) => { o.m = o.m || {}; o.s = { v: 2, j: S.j, nom: programme(R())[S.j][0], series: S.faites, a: Date.now() }; }); try { veille?.release(); } catch {} return dessine(); }
-  S.v = 'repos'; S.fin = Date.now() + 60000; dessine();
+  S.faites++; const pl = S.l[S.i][2]; S.c = S.c || {}; S.c[pl] = (S.c[pl] || 0) + 1; bip(660); if (!avance()) return termine();
+  S.r = !S.t ? SOUFFLE.serie : S.i ? SOUFFLE.exo : SOUFFLE.tour; S.v = 'repos'; S.fin = Date.now() + S.r * 1000; dessine();
 };
 let mk = 0, av = 0; const calme = matchMedia('(prefers-reduced-motion: reduce)');
 function boucle(t) {
   anim = 0; if (!S || V.v !== 'seance' || S.v === 'fin') return;
   const dt = Math.min(100, t - av); av = t; if (!calme.matches) mk = (mk + dt / 3000) % 1;
   const f = $('#fig svg'); if (f) {
-    const [id, e] = S.l[S.i], q = calme.matches ? 1 : (1 - Math.cos(mk * 2 * Math.PI)) / 2, [A, B] = MOUV[id], o = pose(A.map((v, i) => v + (B[i] - v) * q), e, id);
+    const [id, e] = S.k != null ? [ETIRE[S.k][0], []] : S.l[S.i], q = calme.matches ? 1 : (1 - Math.cos(mk * 2 * Math.PI)) / 2, [A, B] = MOUV[id], o = pose(A.map((v, i) => v + (B[i] - v) * q), e, id);
     if (e[4] === 3) o.bm = 1;
     f._l = f._l || [...f.querySelectorAll('[data-d],[data-t],[data-o],[data-w]')];
     for (const n of f._l) { const d = n.dataset; if (d.d) n.setAttribute('d', o[d.d]); if (d.t) n.setAttribute('transform', o[d.t]); if (d.o) n.setAttribute('opacity', o[d.o]); if (d.w) n.setAttribute('stroke-width', o[d.w]); }
   }
-  if (['repos', 'pret', 'tient'].includes(S.v)) {
+  if (['repos', 'pret', 'tient', 'place', 'etire'].includes(S.v)) {
     const r = (S.fin - Date.now()) / 1000, n = Math.max(0, Math.ceil(r));
-    if (S.v === 'repos') { document.querySelectorAll('.repos .n').forEach((x) => { if (x.textContent !== String(n)) x.textContent = n; }); const g = $('#fond'); if (g) g.style.clipPath = `inset(${Math.min(100, Math.max(0, r / 60 * 100)).toFixed(1)}% 0 0 0)`; }
+    if (S.v === 'repos') { document.querySelectorAll('.repos .n').forEach((x) => { if (x.textContent !== String(n)) x.textContent = n; }); const g = $('#fond'); if (g) g.style.clipPath = `inset(${Math.min(100, Math.max(0, r / S.r * 100)).toFixed(1)}% 0 0 0)`; }
     else { const x = $('#nb'); if (x && x.textContent !== String(n)) { x.textContent = n; if (n && n < 4) bip(520); } }
-    if (r <= 0) { if (S.v === 'repos') { S.v = 'exo'; bip(); dessine(); } else if (S.v === 'pret') { S.v = 'tient'; S.fin = Date.now() + S.l[S.i][1][2] * 1000; bip(); dessine(); } else suiteSerie(); }
+    if (r <= 0) { if (S.v === 'repos') { S.v = 'exo'; bip(); dessine(); } else if (S.v === 'place') { S.v = 'etire'; S.fin = Date.now() + ETIRE[S.k][3] * 1000; bip(); dessine(); } else if (S.v === 'etire') { bip(660); etire(S.k + 1); } else if (S.v === 'pret') { S.v = 'tient'; S.fin = Date.now() + S.l[S.i][1][2] * 1000; bip(); dessine(); } else suiteSerie(); }
   }
   tourne();
 }
@@ -300,7 +323,7 @@ let pour = null; $('#fichier').addEventListener('change', async (e) => {
 });
 
 /* première ouverture */
-const OBJ = ['Prendre du muscle', 'Dessiner mes abdos', 'Manger 3 fois par jour', 'Varier mes plats'], NIV = [['Je débute', 'Jamais ou presque jamais fait'], ['Je reprends', "J'ai déjà eu un bon rythme"], ['Je continue', "Je m'entraîne chaque semaine"]], MAT = [['elastique', 'Élastique'], ['sac', 'Sac à dos']], LIEU = [['sol', 'Au sol'], ['salle', 'Machines']];
+const OBJ = ['Prendre du muscle', 'Dessiner mes abdos', 'Manger 3 fois par jour', 'Varier mes plats'], NIV = [['Je débute', 'Jamais ou presque jamais fait'], ['Je reprends', "J'ai déjà eu un bon rythme"], ['Je continue', "Je m'entraîne chaque semaine"]], MAT = [['elastique', 'Élastique long'], ['sac', 'Sac à dos']], LIEU = [['sol', 'Au sol'], ['salle', 'Machines']];
 let Q = null; const Q0 = () => { const r = R(); return r.fait ? { e: 0, obj: r.obj, n: r.n, niv: r.niv, mat: r.mat, lieu: r.lieu || 'sol' } : { e: 0, obj: [], n: 0, niv: null, mat: [], lieu: null }; };
 P.debut = () => {
   Q = Q || Q0(); const i = Q.e, ph = [['riz', ''], ['planche', 'nb'], ['tapis', 'nb'], ['halt', 'nb']][i], bout = (t, a, on, s, un) => `<button data-a="q" data-v="${a}" aria-pressed="${on}"><span><h3>${t}</h3>${s ? `<p style="font-size:16px">${s}</p>` : ''}</span><span class="case ${un ? 'un' : ''}">${on ? trait(IC.ok, 18, 4) : ''}</span></button>`;
@@ -364,8 +387,8 @@ const X = {
   seance: (k) => { pile.push(V); V = { v: 'seance', k }; dessine(); scrollTo(0, 0); }, type: (j) => { V.j = +j; dessine(); },
   son: (v) => { modif('reglages', (o) => { o.son = v; }); ouvreSon(); dessine(); if (v !== 'moi') { RYTHME.regle(son, { style: v, niv: 2, exo: 0, fin: 0 }); essaiSon = setTimeout(() => { RYTHME.regle(null); dortSon(); }, 5000); } },
   muet: () => { S.muet = !S.muet; dessine(); },
-  go: (j) => { ouvreSon(); try { navigator.wakeLock?.request('screen').then((w) => { veille = w; }, () => {}); } catch {} S = { v: 'exo', j: +j, l: exosPour(+j, R()), i: 0, n: 0, faites: 0 }; dessine(); scrollTo(0, 0); },
-  exo: (d) => { S.i = (S.i + +d + S.l.length) % S.l.length; S.n = 0; S.v = 'exo'; mk = 0; dessine(); }, serie: suiteSerie, reprend: () => { S.v = 'exo'; dessine(); },
+  go: (j) => { ouvreSon(); try { navigator.wakeLock?.request('screen').then((w) => { veille = w; }, () => {}); } catch {} S = { v: 'exo', j: +j, l: exosPour(+j, R()), i: 0, n: 0, faites: 0, t: enTours(R()) }; dessine(); scrollTo(0, 0); },
+  exo: (d) => bouge(+d), passe: () => etire(S.k + 1), finetire: finit, serie: suiteSerie, reprend: () => { S.v = 'exo'; dessine(); },
   temps: () => { if (S.v === 'pret') S.v = 'exo'; else if (S.v === 'tient') { S.reste = Math.max(1, Math.ceil((S.fin - Date.now()) / 1000)); S.v = 'pause'; } else if (S.v === 'pause') { S.fin = Date.now() + S.reste * 1000; S.v = 'tient'; } else { S.v = 'pret'; S.fin = Date.now() + 3000; } dessine(); },
   stop: () => { F = { t: 'oui', q: 'Arrêter la séance ?', b: 'Arrêter', f: () => { S = null; } }; dessine(); }, avis: (a) => { if (S?.v !== 'fin') return; const x = apres(S.j, R(), Object.keys(S.c || {}).filter((p) => S.c[p] >= series()), +a), t = { 0: 'Plus doux la prochaine fois', 2: 'Un peu plus la prochaine fois' }[a]; modif('reglages', (o) => { o.prog = x.prog; o.kg = x.kg; }); X.finseance(); if (t) note(t); }, finseance: () => { S = null; pile.length = 0; V = { v: 'jour' }; dessine(); scrollTo(0, 0); },
   kg: (v) => { const [id, d] = v.split('|'); modif('reglages', (o) => { o.kg = { ...(o.kg || {}), [id]: Math.max(kgPas(id), Math.min(KGM[id] ? 200 : 40, kgDe(id, o) + d * kgPas(id))) }; }); dessine(); },

@@ -20,43 +20,83 @@ Object.assign(MOUV, {
   deadbug: [[62, 248, 95, 254, 190, 254, 192, 192, 254, 192, 258, 170, 192, 192, 254, 192, 258, 170, 96, 209, 98, 168], [62, 248, 95, 254, 190, 254, 250, 239, 312, 233, 318, 211, 192, 192, 254, 192, 258, 170, 96, 209, 98, 168]]
 });
 EXOS.pique[1] = 'Épaules';
+// Exercices complets : le bas et le haut du corps en même temps
+Object.assign(EXOS, {
+  squatdev: ['Squat poussé', 'Cuisses et épaules', 10, 'fois', 2, ['cu', 'fe', 'ep', 'tr'], 'a', 'Remonte en poussant vers le haut.'],
+  fentecurl: ['Fentes et curl', 'Cuisses et avant des bras', 8, 'par jambe', 2, ['cu', 'fe', 'bi'], 'a', 'Recule un pied, plie les bras en remontant.']
+});
+MOUV.squatdev = [MOUV.squat[1].slice(0, 18).concat(MOUV.developpe[0].slice(18).map((v, i) => v + MOUV.squat[1][2 + i % 2] - MOUV.developpe[0][2 + i % 2])), MOUV.developpe[1]];
+MOUV.fentecurl = [MOUV.fente[0].slice(0, 18).concat(MOUV.curl[1].slice(18)), MOUV.fente[1]];
+// Secondes par répétition quand ce n'est pas 3
+const LENTS = { squatdev: 4, fentecurl: 4 };
+
+// Étirements de fin de séance. [mouvement, nom, zone affichée, secondes, zones du corps, consigne]
+const ETIRE = [
+  ['etcuisse', 'Cuisse gauche', 'Devant des cuisses', 20, ['cu'], 'Talon vers la fesse, une main au mur.'],
+  ['etcuisse', 'Cuisse droite', 'Devant des cuisses', 20, ['cu'], 'Talon vers la fesse, une main au mur.'],
+  ['etjambe', 'Jambes', 'Arrière des cuisses et mollets', 30, ['is', 'mo'], 'Penche-toi, genoux un peu souples.'],
+  ['etventre', 'Ventre', 'Abdos', 30, ['ah', 'ab'], 'Pousse sur les mains, hanches au sol.'],
+  ['etdos', 'Dos', 'Dos et épaules', 30, ['do', 'ep'], 'Fesses sur les talons, bras loin devant.']
+];
+const PLACE = 5; // secondes pour s'installer avant chaque étirement
+const dureeEtire = () => ETIRE.reduce((s, x) => s + x[3] + PLACE, 0);
+Object.assign(MOUV, {
+  etcuisse: [[198, 18, 195, 48, 195, 142.6, 192, 204, 172, 148, 163, 128, 202, 204.2, 197, 266, 221, 266, 184, 97, 174, 141], [198, 18, 195, 48, 195, 142.6, 188, 204, 168, 146, 159, 126, 202, 204.2, 197, 266, 221, 266, 182, 96, 170, 139]],
+  etjambe: [[268, 212, 248, 190, 175, 147, 192.3, 205.7, 184, 266, 208, 266, 189.2, 207.1, 178, 266, 202, 266, 254, 232, 238, 258], [262, 222, 243, 199, 175, 147, 192.3, 205.7, 184, 266, 208, 266, 189.2, 207.1, 178, 266, 202, 266, 252, 238, 232, 262]],
+  etventre: [[290, 180, 268, 203, 190, 254, 128, 258, 66, 262, 44, 268, 128, 258, 66, 262, 44, 268, 254, 238, 268, 266], [277, 164, 260, 192, 190, 254, 128, 258, 66, 262, 44, 268, 128, 258, 66, 262, 44, 268, 254, 234, 268, 266]],
+  etdos: [[268, 252, 240, 244, 152, 224, 201, 262, 139, 264, 118, 268, 201, 262, 139, 264, 118, 268, 281, 258, 322, 266], [270, 258, 241, 249, 150, 226, 201, 262, 139, 264, 118, 268, 201, 262, 139, 264, 118, 268, 285, 260, 327, 267]]
+});
 
 // Répétitions de départ [débute, reprend, continue], maximum, pas, version plus dure
 const PALIERS = {
   fente: [8, 10, 12, 15, 1], squat: [10, 15, 15, 20, 1], matin: [10, 10, 12, 15, 1],
   pont: [12, 15, 15, 20, 1, 'pont1'], pont1: [6, 8, 8, 15, 1], mollet: [15, 20, 20, 25, 1, 'mollet1'], mollet1: [8, 10, 10, 20, 1],
   rowing: [10, 12, 15, 20, 1], curl: [10, 12, 15, 20, 1], superman: [8, 10, 12, 15, 1],
-  pompe: [6, 8, 10, 15, 1, 'pompes'], pompes: [5, 5, 6, 15, 1], pique: [5, 8, 10, 15, 1], developpe: [8, 10, 12, 15, 1],
+  pompe: [6, 8, 10, 15, 1, 'pompes'], pompes: [5, 5, 6, 15, 1], pique: [5, 8, 10, 15, 1], developpe: [8, 10, 12, 15, 1], squatdev: [8, 10, 12, 15, 1], fentecurl: [6, 8, 10, 12, 1],
   crunch: [10, 15, 15, 25, 1], jambes: [8, 12, 12, 20, 1], inverse: [8, 12, 12, 20, 1], deadbug: [6, 8, 10, 14, 1], gainage: [20, 30, 40, 60, 5]
 };
 const ABDOS = ['crunch', 'jambes', 'inverse', 'deadbug', 'gainage'];
 // Chaque séance touche tout le corps, donc chaque zone revient au moins 2 fois dès 2 séances par semaine.
 // [nom, exercices, abdos ajoutés si « Dessiner mes abdos »]
 const PROGRAMME = [
-  ['Cuisses et dos', ['fente', 'rowing', 'pompe', 'mollet', 'deadbug'], 'inverse'],
-  ['Fesses et épaules', ['pont', 'rowing', 'pique', 'mollet', 'gainage'], 'crunch'],
-  ['Cuisses et bras', ['squat', 'curl', 'pique', 'crunch', 'jambes'], 'gainage'],
-  ['Fesses et dos', ['matin', 'rowing', 'pompe', 'mollet', 'deadbug'], 'crunch'],
-  ['Cuisses et épaules', ['fente', 'curl', 'pique', 'crunch', 'inverse'], 'gainage']
+  ['Cuisses et dos', ['fentecurl', 'rowing', 'pompe', 'mollet', 'deadbug'], 'inverse'],
+  ['Fesses et épaules', ['pont', 'rowing', 'squatdev', 'mollet', 'gainage'], 'crunch'],
+  ['Cuisses et bras', ['squatdev', 'curl', 'pompe', 'mollet', 'jambes'], 'crunch'],
+  ['Fesses et dos', ['matin', 'rowing', 'pique', 'fentecurl', 'deadbug'], 'inverse'],
+  ['Cuisses et épaules', ['squatdev', 'rowing', 'curl', 'mollet', 'gainage'], 'crunch']
 ];
-const seriesDe = (r) => [2, 3, 4][r.niv] || 3;
+// Au sol, un tour de moins qu'en salle, sans descendre sous 2
+const seriesDe = (r) => (enTours(r) ? [2, 2, 3] : [2, 3, 4])[r.niv] || 3;
 
 // Remplace un exercice selon le matériel et le niveau
 function adapte(id, r) {
   const el = r.mat.includes('elastique'), sac = r.mat.includes('sac');
   if (id === 'rowing' && !el && !sac) return 'superman';
-  if (id === 'curl' && !el && !sac) return 'pompe';
-  if (id === 'pique' && el && r.elLong) return 'developpe'; // seulement si l'élastique est une longue bande
+  if (id === 'curl' && !el && !sac) return 'pique';
+  if (id === 'squatdev' && !el) return 'squat';
+  if (id === 'fentecurl' && !el) return 'fente';
+  if (id === 'pique' && el) return 'developpe'; // l'élastique est une longue bande
   if (id === 'matin' && r.niv === 0) return 'pont';
   return id;
 }
 const depart = (id, r) => { const v = r.niv === 2 && PALIERS[id][5] || id; return { v, r: PALIERS[v][r.niv] }; };
 const etat = (id, r) => (r.prog || {})[id] || depart(id, r);
 
+// Au sol, on enchaîne en tours : une série de chaque exercice, puis on recommence. En salle, toutes les séries d'une machine à la suite.
+const enTours = (r) => r.lieu !== 'salle';
+// Secondes de repos : entre deux exercices et entre deux tours au sol, entre deux séries en salle
+const SOUFFLE = { exo: 20, tour: 45, serie: 60 };
+// Répartit les abdos entre les autres exercices, pour qu'une zone se repose pendant qu'une autre travaille
+function alterne(l) {
+  const a = l.filter((x) => ABDOS.includes(x)), b = l.filter((x) => !ABDOS.includes(x)), o = [];
+  b.forEach((x, i) => { o.push(x); while (a.length && o.filter((y) => ABDOS.includes(y)).length < Math.floor((i + 1) * (l.length - b.length) / b.length)) o.push(a.shift()); });
+  return [...o, ...a];
+}
+
 // Exercices de la séance j. Même forme que l'ancien exosDe, [id, exo], avec l'emplacement suivi en 3e
 function exosPour(j, r) {
   const s = programme(r)[j], l = r.obj.includes(1) ? [...s[1], s[2]] : s[1];
-  return l.map((x) => {
+  return (enTours(r) ? alterne(l) : l).map((x) => {
     const p = adapte(x, r), t = etat(p, r), e = [...EXOS[t.v]];
     e[2] = t.r;
     if (e[4] === 2 && !r.mat.includes('elastique')) { e[4] = 3; if (p === 'curl') e[7] = 'Coudes contre le corps.'; }
@@ -64,11 +104,13 @@ function exosPour(j, r) {
     return [t.v, e, p];
   });
 }
-// Durée en minutes, arrondie à 5. 3 s par répétition, 60 s de repos, 15 s pour se placer
+// Durée en minutes, arrondie à 5. 3 s par répétition, les repos, et en salle 15 s pour s'installer à chaque machine
 function dureePour(j, r) {
-  let s = 0;
-  for (const [, e] of exosPour(j, r)) s += seriesDe(r) * ((e[3] === 'secondes' ? e[2] : e[2] * 3 * (e[3] === 'par jambe' ? 2 : 1)) + 60) + 15;
-  return Math.max(5, Math.round((s - 60) / 300) * 5);
+  const l = exosPour(j, r), n = seriesDe(r);
+  let s = enTours(r) ? n * (l.length - 1) * SOUFFLE.exo + (n - 1) * SOUFFLE.tour : l.length * (n * SOUFFLE.serie + 15) - SOUFFLE.serie;
+  s += dureeEtire();
+  for (const [v, e] of l) s += n * (e[3] === 'secondes' ? e[2] : e[2] * (LENTS[v] || 3) * (e[3] === 'par jambe' ? 2 : 1));
+  return Math.max(5, Math.round(s / 300) * 5);
 }
 // Après la séance. avis : 0 trop dur, 1 bien, 2 facile. finis : emplacements dont toutes les séries sont faites.
 // Renvoie { prog, kg } à enregistrer dans les réglages. Sans avis, ne pas appeler.

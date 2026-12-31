@@ -42,7 +42,7 @@ nav button { flex: 1; max-width: 110px; height: 52px; text-align: center; text-t
 .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .tuile { position: relative; background: var(--carbone); border-radius: 10px; overflow: hidden; } .tuile img { width: 100%; aspect-ratio: 8 / 7; } .tuile h3 { padding: 8px 12px 10px; font-size: 20px; } .tuile .tag { position: absolute; left: 8px; top: 8px; background: var(--nuit); border-radius: 8px; padding: 3px 10px; font-size: 15px; font-weight: 700; }
 .vide { background: var(--carbone); border-radius: 10px; padding: 20px 16px; }
-.corps { display: flex; justify-content: center; gap: 24px; } .corps svg { height: min(36dvh, 300px); } .z { fill: #8d857b; } .z.on { fill: var(--abricot); }
+.corps { display: flex; justify-content: center; gap: 24px; } .corps svg { height: min(31dvh, 262px); } .z { fill: #8d857b; } .z.on { fill: var(--abricot); }
 .exos { display: grid; gap: 10px; } .exos div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .exos p { color: var(--fonte); }
 .compte { display: flex; justify-content: space-between; } .compte .geant { font-size: 140px; } .compte .corps { gap: 8px; } .compte .corps svg { height: 170px; }
 .fig { margin: 0 -20px; background: var(--carbone); flex: 1 1 230px; min-height: 200px; max-height: 420px; display: flex; } .fig svg { width: 100%; height: 100%; }
