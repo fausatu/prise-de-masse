@@ -205,3 +205,8 @@ details { color: var(--fonte); font-size: 15px; } summary { min-height: 44px; cu
 /* iPhone, app installée : sans élément fixe et coloré en haut, iOS floute le haut de la page. Celui-ci ne peint rien, mais iOS lit sa couleur */
 .bord { position: fixed; z-index: 10; inset: 0 0 auto; height: 12px; background-color: #181614; -webkit-background-clip: text; background-clip: text; pointer-events: none; }
 .vient3 .fig svg, .vient3 [data-vig] { visibility: hidden; } @media (min-width: 1000px) { .o-exo .fig:has(canvas) { bottom: 204px; } }
+/* noter un autre repas */
+.libre { display: flex; align-items: flex-end; gap: 10px; } .libre label { flex: 1; } .libre input::placeholder { color: #8d857b; } .libre .b { flex: none; min-height: 52px; padding: 8px 18px; }
+.feuille .b.nu { background: none; color: var(--fonte); min-height: 44px; }
+@media (min-width: 1000px) {
+  .o-autre main { grid-template-columns: auto minmax(0, 620px) 1fr !important; grid-template-rows: auto 1fr !important; column-gap: 40px !important; row-gap: 28px !important; } .o-autre .libre { grid-column: 2; } .o-autre .grille { grid-column: 1 / 4; grid-row: 2; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; align-content: start; } .libre .b { min-height: 56px; } }
