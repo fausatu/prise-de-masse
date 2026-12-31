@@ -244,10 +244,23 @@ const encourage = () => {
   const ou = S.v === 'fin' ? 'fin' : S.k != null ? 'k' + S.k + S.g[S.k][0] : S.v === 'repos' ? 'r' + S.faites : `e${S.i}-${S.n}`; if (S.dit === ou) return; S.dit = ou; clearTimeout(annonce);
   if (S.v === 'fin') VOIX.dis(FINIE);
   else if (S.k != null) { const [id, , zone] = S.g[S.k], deja = S.k && S.g[S.k - 1][0] === id; VOIX.dis(S.g === CHAUFFE ? DIT[id] : (S.k ? '' : ETIREMENTS + ' ') + (deja ? zone + '.' : DIT[id])); }
-  else if (S.v === 'repos') { if (S.faites % 3 === 0) VOIX.dis(MOTS[mot++ % MOTS.length]); else VOIX.coupe(); }
+  else if (S.v === 'repos') { if (!S.faites) VOIX.dis(ensuite(S.l[0], [])); else if (S.faites % 3 === 0) VOIX.dis(MOTS[mot++ % MOTS.length]); else VOIX.coupe(); }
   else ditExo();
 };
 const rythme = () => { encourage(); clearTimeout(essaiSon); RYTHME.regle(son, S && V.v === 'seance' && S.v !== 'fin' && musique() ? { style: sonDe(), niv: S.v === 'repos' || S.v === 'pause' || S.k != null && S.g !== CHAUFFE ? 0 : S.n + 1 >= series() ? 2 : 1, exo: S.i, fin: S.v === 'repos' ? S.fin : 0 } : null); if (!S || S.v === 'fin') dortSon(); };
+// Séance en cours gardée sur le téléphone : si l'app se ferme, elle rouvre au même exercice pendant 1 h
+const COPIE = 'pdm-seance';
+const gardeSeance = () => { try { if (!S) return localStorage.removeItem(COPIE); const { j, i, n, faites, t, style, c, vus, v, k, re } = S; localStorage.setItem(COPIE, JSON.stringify({ j, i, n, faites, t, style, c, vus, k, re, fin: v === 'fin', ch: S.g === CHAUFFE, ids: S.l.map((x) => x[0]), a: Date.now() })); } catch {} };
+const reprendSeance = () => {
+  try {
+    const { ids, a, ch, fin, ...s } = JSON.parse(localStorage.getItem(COPIE)) || {}; if (!ids || !D.reglages?.fait || Date.now() - a > 36e5 || s.re > 2) return;
+    // Réglages changés entre-temps : les exercices ne sont plus les mêmes, on ne reprend pas
+    const l = exosPour(s.j, R()); if (l.map((x) => x[0]).join() !== ids.join() || s.t !== enTours(R()) || s.n >= series()) return;
+    const g = ch ? CHAUFFE : etireDe(s.j); S = { ...s, l, g, v: 'exo', re: (s.re || 0) + 1 };
+    if (fin) S.v = 'fin'; else if (s.k != null) { S.v = 'place'; S.fin = Date.now() + PLACE * 1000; }
+    pile.length = 0; pile.push({ v: 'jour' }); V = { v: 'seance' };
+  } catch { S = null; }
+};
 const seanceVue = () => { const k = auj(); if (V.k && !faite(V.k)) return seance(V.k) ?? 0; for (let i = 0; i < 8; i++) { const d = plusJ(k, i); if (seance(d) != null && !faite(d)) return seance(d); } return 0; };
 P.seance = () => {
   if (S) return S.v === 'fin' ? P.fin() : S.k != null ? P.etire() : P.exo();
@@ -266,8 +279,8 @@ P.exo = () => {
     : `<div class="tete titre"><h2>${e[0]}</h2>${recule}</div><div class="compte"><div><p class="geant" id="nb">${nb}</p><p class="unite">${S.v === 'pret' ? 'prépare-toi' : e[3].replace('fois', 'répétitions')}</p></div><div class="corps">${peint(e[5])}</div></div><div class="fig" id="fig">${FIG_SVG}</div><p>${e[7]}</p><div class="series">${traits(S.t ? L : series(), la)}<span>Série ${S.n + 1} sur ${series()}</span></div>` +
       `<div class="poids">${poids ? `<h2>${kilos}</h2><p>${e[4] === 4 ? confirme ? 'à confirmer' : 'sur la machine' : 'dans ton sac'}</p>${moins}${plus}` : e[4] === 2 ? `<div><h3>Élastique</h3><p>${id === 'fentecurl' ? 'Sous le pied avant' : 'Pieds écartés, plus dur'}</p></div>` : ''}</div><div class="boutons">${bt('Arrêter', 'stop')}${fort}</div>`;
   if (S.v !== 'repos') return ['seance', page, 1];
-  const [, x] = S.l[S.i], c = `<h1 style="font-size:58px">Souffle</h1><p class="t n">${rs}</p><h2>${x[0]}</h2><p>Série ${S.n + 1} sur ${series()}, ${combien(x)}</p><div class="boutons" style="margin-top:18px">${bt('Je reprends', 'reprend', '', 'noir')}</div>`;
-  return ['seance', `<div class="repos"><div class="c dessus" aria-hidden="true">${c.replace('<button', '<button tabindex="-1"')}</div><div class="fond" id="fond"><div class="c">${c}</div></div>${''}</div><button id="reprendre" class="b noir" data-a="reprend" style="position:fixed;z-index:9;left:max(20px,calc(50% - 260px));right:max(20px,calc(50% - 260px));bottom:max(20px,env(safe-area-inset-bottom))">Je reprends</button>`];
+  const [, x] = S.l[S.i], go = S.faites ? 'Je reprends' : 'Je commence', c = `<h1 style="font-size:58px">Souffle</h1><p class="t n">${rs}</p><h2>${x[0]}</h2><p>Série ${S.n + 1} sur ${series()}, ${combien(x)}</p><div class="boutons" style="margin-top:18px">${bt(go, 'reprend', '', 'noir')}</div>`;
+  return ['seance', `<div class="repos"><div class="c dessus" aria-hidden="true">${c.replace('<button', '<button tabindex="-1"')}</div><div class="fond" id="fond"><div class="c">${c}</div></div>${''}</div><button id="reprendre" class="b noir" data-a="reprend" style="position:fixed;z-index:9;left:max(20px,calc(50% - 260px));right:max(20px,calc(50% - 260px));bottom:max(20px,env(safe-area-inset-bottom))">${go}</button>`];
 };
 P.etire = () => {
   const [id, nom, zone, , z, aide] = S.g[S.k], place = S.v === 'place', rs = Math.max(0, Math.ceil((S.fin - Date.now()) / 1000));
@@ -287,7 +300,7 @@ const avance = () => {
 const suivantDe = () => S.t ? S.l[S.i + 1] || (S.n + 1 < series() ? S.l[0] : null) : S.n + 1 < series() ? S.l[S.i] : S.l[S.i + 1] || null;
 const finit = () => { S.v = 'fin'; bip(990); dessine(); };
 // Échauffement ou étirement suivant. Après le dernier : premier exercice, ou fin de la séance
-const etire = (k) => { if (k >= S.g.length) { if (S.g !== CHAUFFE) return finit(); S.k = null; S.v = 'exo'; mk = 0; return dessine(); } S.k = k; S.v = 'place'; S.fin = Date.now() + PLACE * 1000; mk = 0; dessine(); };
+const etire = (k, passe) => { if (k >= S.g.length) { if (S.g !== CHAUFFE) return finit(); S.k = null; mk = 0; if (passe) S.v = 'exo'; else { S.v = 'repos'; S.r = REPOS_CHAUFFE; S.fin = Date.now() + S.r * 1000; } return dessine(); } S.k = k; S.v = 'place'; S.fin = Date.now() + PLACE * 1000; mk = 0; dessine(); };
 // Les séries sont enregistrées avant les étirements : les passer ne fait rien perdre
 const termine = () => { bip(990); const k = auj(); modif('j-' + k, (o) => { o.m = o.m || {}; o.s = { v: 2, j: S.j, nom: programme(R())[S.j][0], series: S.faites, a: Date.now() }; }); S.g = etireDe(S.j); etire(0); };
 // Flèche de gauche : l'exercice d'avant, sans perdre la série en cours
@@ -296,7 +309,7 @@ const recule = () => {
   S.v = 'exo'; mk = 0; dessine();
 };
 const suiteSerie = () => {
-  S.faites++; const [id, , pl] = S.l[S.i]; S.c = S.c || {}; S.c[pl] = (S.c[pl] || 0) + 1; bip(660); if (!avance()) return termine();
+  S.re = 0; S.faites++; const [id, , pl] = S.l[S.i]; S.c = S.c || {}; S.c[pl] = (S.c[pl] || 0) + 1; bip(660); if (!avance()) return termine();
   S.r = souffle(id, R(), S.t && !S.i); S.v = 'repos'; S.fin = Date.now() + S.r * 1000; dessine();
 };
 let mk = 0, av = 0; const calme = matchMedia('(prefers-reduced-motion: reduce)');
@@ -424,7 +437,7 @@ function dessine() {
   app.innerHTML = `<main>${h}</main>${on ? nav(ordi() ? ici : on) : ''}${f ? `<div class="feuille" role="dialog" aria-modal="true"><div>${f}</div></div>` : ''}`;
   if (foc) [...app.querySelectorAll('[data-a]')].find((b) => b.dataset.a === foc[0] && b.dataset.v === foc[1])?.focus({ preventScroll: true });
   if (V.v === 'seance' && !S) cadre();
-  if (S) charge3(); eveille(); rythme(); if (S && V.v === 'seance') { av = performance.now(); tourne(); }
+  if (S) charge3(); eveille(); gardeSeance(); rythme(); if (S && V.v === 'seance') { av = performance.now(); tourne(); }
 }
 const douce = () => { if (app.contains(document.activeElement) && document.activeElement.matches('input')) attente = true; else if (!(S && V.v === 'seance')) dessine(); };
 app.addEventListener('focusout', () => setTimeout(() => attente && douce(), 0));
@@ -463,7 +476,7 @@ const X = {
   musique: () => { const v = !musique(); modif('reglages', (o) => { o.musique = v; }); ouvreSon(); dessine(); if (v) { RYTHME.regle(son, { style: auHasard(), niv: 2, exo: 0, fin: 0 }); essaiSon = setTimeout(() => { RYTHME.regle(null); dortSon(); }, 5000); } },
   voix: () => { const v = !voix(); modif('reglages', (o) => { o.voix = v; }); dessine(); if (v) VOIX.dis(MOTS[0]); },
   go: (j) => { S = { v: 'exo', j: +j, l: exosPour(+j, R()), i: 0, n: 0, faites: 0, t: enTours(R()), g: CHAUFFE, style: auHasard() }; ouvreSon(); etire(0); scrollTo(0, 0); },
-  exo: recule, passe: () => etire(S.k + 1), finetire: finit, serie: suiteSerie, reprend: () => { S.v = 'exo'; dessine(); },
+  exo: recule, passe: () => etire(S.k + 1, 1), finetire: finit, serie: suiteSerie, reprend: () => { S.v = 'exo'; dessine(); },
   temps: () => { if (S.v === 'pret') S.v = 'exo'; else if (S.v === 'tient') { S.reste = Math.max(1, Math.ceil((S.fin - Date.now()) / 1000)); S.v = 'pause'; } else if (S.v === 'pause') { S.fin = Date.now() + S.reste * 1000; S.v = 'tient'; } else { S.v = 'pret'; S.fin = Date.now() + 3000; } dessine(); },
   stop: () => { F = { t: 'oui', q: 'Arrêter la séance ?', b: 'Arrêter', f: () => { S = null; } }; dessine(); }, avis: (a) => { if (S?.v !== 'fin') return; const x = apres(S.j, R(), Object.keys(S.c || {}).filter((p) => S.c[p] >= series()), +a), t = { 0: 'Plus doux la prochaine fois', 2: 'Un peu plus la prochaine fois' }[a]; modif('reglages', (o) => { o.prog = x.prog; o.kg = x.kg; }); X.finseance(); if (t) note(t); }, finseance: () => { S = null; pile.length = 0; V = { v: 'jour' }; dessine(); scrollTo(0, 0); },
   kg: (v) => { const [id, d] = v.split('|'); modif('reglages', (o) => { o.kg = { ...(o.kg || {}), [id]: Math.max(kgPas(id), Math.min(KGM[id] ? 200 : 40, kgDe(id, o) + d * kgPas(id))) }; }); dessine(); },
@@ -478,7 +491,7 @@ const X = {
   suppPlat: (id) => { F = { t: 'oui', q: 'Supprimer ce plat ?', b: 'Supprimer', f: () => { garde(id, null); V = { v: 'plats' }; } }; dessine(); },
   oui: () => { const f = F.f; F = null; f(); dessine(); }, ferme: () => { F = null; dessine(); }
 };
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && X[b.dataset.a]) X[b.dataset.a](b.dataset.v); });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !son && enSeance()) ouvreSon(); if (b && !b.disabled && X[b.dataset.a]) X[b.dataset.a](b.dataset.v); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && F) X.ferme(); if (e.key === 'Enter' && e.target.id === 'paye') X.paye(); });
 setInterval(() => { if (pret && V.v === 'jour' && !F) douce(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) RYTHME.regle(null); if (!document.hidden && pret) { if (S) { eveille(); try { son?.resume(); } catch {} rythme(); } else douce(); } });
@@ -498,7 +511,7 @@ ouvre(location.search); if (location.search) history.replaceState(null, '', './'
 B.ecoute((n) => {
   for (const k of new Set([...Object.keys(file), ...Object.keys(enCours).filter((x) => enCours[x])])) { if (k in D) n[k] = D[k]; else delete n[k]; }
   if (D.budget) n.budget = D.budget; D = n; cache.k = '';
-  if (!pret) { pret = true; dessine(); relie(); rappelle(); } else { douce(); rappelle(); }
+  if (!pret) { pret = true; reprendSeance(); dessine(); relie(); rappelle(); } else { douce(); rappelle(); }
 }, () => pret && !S && douce());
 B.demarre();
 }
