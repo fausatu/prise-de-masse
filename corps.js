@@ -10,6 +10,21 @@ function cap(a, b, r, q) {
   const g = (o, R, w) => (o[0] + R * Math.cos(w)).toFixed(1) + ' ' + (o[1] + R * Math.sin(w)).toFixed(1), l = c <= Math.PI / 2 ? 0 : 1;
   return 'M' + g(a, r, t + c) + 'L' + g(b, q, t + c) + 'A' + q + ' ' + q + ' 0 ' + l + ' 0 ' + g(b, q, t - c) + 'L' + g(a, r, t - c) + 'A' + r + ' ' + r + ' 0 ' + (1 - l) + ' 0 ' + g(a, r, t + c) + 'Z';
 }
+// Jumping jacks, vus de face. q : 0 bras et jambes serrés, 1 ouverts
+function saute(q) {
+  const m = (a, b) => a + (b - a) * q, y = -12 * Math.sin(Math.PI * q), o = {}, pt = (x, v) => [195 + x, v + y], an = m(1.35, -1.15), av = m(1.5, -1.3), lx = m(9, 52);
+  for (const k of ['mf', 'mp', 'fa', 'fl', 'fs', 'fc', 'ne', 'nl', 'to', 'sh', 'nc', 'ha', 'vi', 'm1', 'mc', 'mm', 'el', 'na', 'm2', 'mn']) o[k] = '';
+  for (const c of [-1, 1]) {
+    const S = pt(c * 19, 54), E = pt(c * (19 + 45 * Math.cos(an)), 54 + 45 * Math.sin(an)), W = [E[0] + c * 42 * Math.cos(av), E[1] + 42 * Math.sin(av)], B = pt(c * 9, 146), K = pt(c * (9 + (lx - 9) * 0.55), 205), F = pt(c * lx, 262), T = pt(c * (lx + 7), 267), d = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    o.na += cap(S, E, 9.5, 7.5) + cap(E, W, 8, 5.5); o.mn += cap(W, d(E, W, 1.12), 6.5, 5.5); o.m2 += cap(S, d(S, E, 0.42), 10.5, 6);
+    o.nl += cap(d(B, K, 0.4), K, 13, 9.5) + cap(K, F, 9.5, 6.5); o.sh += cap(B, d(B, K, 0.55), 16, 13.5); o.nc += cap(F, T, 8.5, 7);
+    o.m1 += cap(d(B, K, 0.3), d(B, K, 0.85), 9, 7);
+    o.to += cap(pt(c * 6, 134), pt(c * 11, 60), 13, 14);
+  }
+  o.to += cap(pt(0, 134), pt(0, 62), 14, 14); o.ne = cap(pt(0, 48), pt(0, 22), 8.5, 8); o.ha = cap(pt(0, 12), pt(0, 16), 16.5, 15.5); o.vi = cap(pt(0, 18), pt(0, 25), 12.5, 9.5);
+  for (const k in o) o[k] = o[k] || 'M0 0';
+  return Object.assign(o, { sac_t: '', bd: 0, bm: 0, ew: 0, zoom: 'translate(23.4 33.2) scale(0.88)' });
+}
 function pose(p, e, id) {
   const J = []; for (let i = 0; i < p.length; i += 2) J.push([p[i], p[i + 1]]);
   const [H, S, B, K1, F1, T1, K2, F2, T2, E, W] = J, c = (a, b, r, q) => cap(a, b, r, q);

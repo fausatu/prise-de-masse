@@ -30,16 +30,20 @@ MOUV.fentecurl = [MOUV.fente[0].slice(0, 18).concat(MOUV.curl[1].slice(18)), MOU
 // Secondes par répétition quand ce n'est pas 3
 const LENTS = { squatdev: 4, fentecurl: 4 };
 
-// Étirements de fin de séance. [mouvement, nom, zone affichée, secondes, zones du corps, consigne]
+// Échauffement et étirements de fin de séance. [mouvement, nom, zone affichée, secondes, zones du corps, consigne]
+const CHAUFFE = [['jack', 'Jumping jacks', 'Tout le corps', 60, ['ep', 'cu', 'mo'], 'Saute en ouvrant bras et jambes, à ton rythme.']];
 const ETIRE = [
-  ['etcuisse', 'Cuisse gauche', 'Devant des cuisses', 20, ['cu'], 'Talon vers la fesse, une main au mur.'],
-  ['etcuisse', 'Cuisse droite', 'Devant des cuisses', 20, ['cu'], 'Talon vers la fesse, une main au mur.'],
-  ['etjambe', 'Jambes', 'Arrière des cuisses et mollets', 30, ['is', 'mo'], 'Penche-toi, genoux un peu souples.'],
-  ['etventre', 'Ventre', 'Abdos', 30, ['ah', 'ab'], 'Pousse sur les mains, hanches au sol.'],
-  ['etdos', 'Dos', 'Dos et épaules', 30, ['do', 'ep'], 'Fesses sur les talons, bras loin devant.']
+  ['etcuisse', 'Quadriceps debout', 'Cuisse gauche', 20, ['cu'], 'Talon vers la fesse, une main au mur.'],
+  ['etcuisse', 'Quadriceps debout', 'Cuisse droite', 20, ['cu'], 'Talon vers la fesse, une main au mur.'],
+  ['etjambe', 'Pince debout', 'Arrière des cuisses et mollets', 30, ['is', 'mo'], 'Penche-toi, genoux un peu souples.'],
+  ['etventre', 'Cobra', 'Abdos', 30, ['ah', 'ab'], 'Pousse sur les mains, hanches au sol.'],
+  ['etdos', "Posture de l'enfant", 'Dos et épaules', 30, ['do', 'ep'], 'Fesses sur les talons, bras loin devant.']
 ];
-const PLACE = 5; // secondes pour s'installer avant chaque étirement
-const dureeEtire = () => ETIRE.reduce((s, x) => s + x[3] + PLACE, 0);
+const PLACE = 5; // secondes pour s'installer avant l'échauffement et chaque étirement
+// Deux étirements par séance, selon ce qu'elle travaille. Même ordre que les séances, au sol comme en salle
+const ETIRE_DE = [['etcuisse', 'etdos'], ['etjambe', 'etdos'], ['etcuisse', 'etventre'], ['etjambe', 'etdos'], ['etcuisse', 'etdos']];
+const etireDe = (j) => ETIRE.filter((x) => ETIRE_DE[j].includes(x[0]));
+const dureeAutour = (j) => [...CHAUFFE, ...etireDe(j)].reduce((s, x) => s + x[3] + PLACE, 0);
 Object.assign(MOUV, {
   etcuisse: [[198, 18, 195, 48, 195, 142.6, 192, 204, 172, 148, 163, 128, 202, 204.2, 197, 266, 221, 266, 184, 97, 174, 141], [198, 18, 195, 48, 195, 142.6, 188, 204, 168, 146, 159, 126, 202, 204.2, 197, 266, 221, 266, 182, 96, 170, 139]],
   etjambe: [[268, 212, 248, 190, 175, 147, 192.3, 205.7, 184, 266, 208, 266, 189.2, 207.1, 178, 266, 202, 266, 254, 232, 238, 258], [262, 222, 243, 199, 175, 147, 192.3, 205.7, 184, 266, 208, 266, 189.2, 207.1, 178, 266, 202, 266, 252, 238, 232, 262]],
@@ -84,8 +88,12 @@ const etat = (id, r) => (r.prog || {})[id] || depart(id, r);
 
 // Au sol, on enchaîne en tours : une série de chaque exercice, puis on recommence. En salle, toutes les séries d'une machine à la suite.
 const enTours = (r) => r.lieu !== 'salle';
-// Secondes de repos : entre deux exercices et entre deux tours au sol, entre deux séries en salle
-const SOUFFLE = { exo: 20, tour: 45, serie: 60 };
+// Repos après une série, selon l'effort de l'exercice : 0 léger (abdos, mollets), 1 moyen (une zone), 2 fort (plusieurs grandes zones).
+// Au sol c'est court, car chaque muscle se repose pendant les autres exercices. En salle, la série suivante reprend le même muscle.
+const FORTS = ['squatdev', 'fentecurl', 'fente', 'squat', 'matin', 'pont1', 'presse', 'tirage', 'rame', 'poitrine', 'epaulem'], LEGERS = [...ABDOS, 'mollet', 'mollet1'];
+const effort = (id) => FORTS.includes(id) ? 2 : LEGERS.includes(id) ? 0 : 1;
+const TOUR = 30; // au moins 30 s entre deux tours
+const souffle = (id, r, tour) => enTours(r) ? Math.max([15, 20, 30][effort(id)], tour ? TOUR : 0) : [30, 45, 60][effort(id)];
 // Répartit les abdos entre les autres exercices, pour qu'une zone se repose pendant qu'une autre travaille
 function alterne(l) {
   const a = l.filter((x) => ABDOS.includes(x)), b = l.filter((x) => !ABDOS.includes(x)), o = [];
@@ -107,8 +115,10 @@ function exosPour(j, r) {
 // Durée en minutes, arrondie à 5. 3 s par répétition, les repos, et en salle 15 s pour s'installer à chaque machine
 function dureePour(j, r) {
   const l = exosPour(j, r), n = seriesDe(r);
-  let s = enTours(r) ? n * (l.length - 1) * SOUFFLE.exo + (n - 1) * SOUFFLE.tour : l.length * (n * SOUFFLE.serie + 15) - SOUFFLE.serie;
-  s += dureeEtire();
+  const der = l[l.length - 1][0];
+  let s = (enTours(r) ? (n - 1) * (souffle(der, r, true) - souffle(der, r)) : l.length * 15) - souffle(der, r);
+  for (const [v] of l) s += n * souffle(v, r);
+  s += dureeAutour(j);
   for (const [v, e] of l) s += n * (e[3] === 'secondes' ? e[2] : e[2] * (LENTS[v] || 3) * (e[3] === 'par jambe' ? 2 : 1));
   return Math.max(5, Math.round(s / 300) * 5);
 }
