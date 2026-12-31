@@ -23,6 +23,8 @@ const DIT = {
   pompe: "Pompes serrées, pour l'arrière des bras. Mets-toi sur les genoux, avec les mains sous ta poitrine.",
   pompes: 'Pompes, pour les bras et la poitrine. Garde ton corps bien droit, avec les mains sous tes épaules.',
   pique: "Pompes piquées, pour les épaules. Garde les fesses en l'air et descends la tête vers le sol.",
+  matine: "Soulevé de terre, pour l'arrière des cuisses et le bas du dos. Prends ton élastique, mets tes pieds dessus et tiens-le court. Garde ton dos bien plat, recule les fesses, puis remonte.",
+  gainage1: 'Gainage, avec un pied levé. Garde les hanches bien droites, et change de pied à la moitié.',
   gainage: 'Gainage, pour tous les abdos. Garde ton corps bien droit, serre le ventre et respire.',
   crunch: 'Crunch, pour le haut des abdos. Décolle tes épaules du sol sans tirer sur ta nuque.',
   inverse: 'Crunch inversé, pour le bas des abdos. Ramène tes genoux vers toi et décolle un peu le bassin.',
@@ -49,6 +51,8 @@ const LES = ['fente', 'fentecurl', 'mollet', 'mollet1', 'molletm', 'pompe', 'pom
 // « 10 répétitions », « 8 répétitions par jambe » ou « 30 secondes »
 const nombre = (e) => e[2] + (e[3] === 'secondes' ? ' secondes' : e[3] === 'par jambe' ? ' répétitions par jambe' : ' répétitions');
 // Le nombre vient juste après la première phrase, qui donne le nom
-const consigne = (id, e) => (DIT[id] || e[0] + '.').replace(/\.( |$)/, `. ${nombre(e)}.$1`).replace(ELASTIQUE, e[4] === 3 ? 'Prends ton sac à dos.' : ELASTIQUE);
+const RACCOURCI = "Tiens l'élastique plus bas que d'habitude, pour qu'il tire plus fort.", DOUCEMENT = "Descends tout doucement, en comptant jusqu'à trois.";
+const enPlus = (e) => (e[9]?.includes(COURT) ? ' ' + RACCOURCI : '') + (e[9]?.includes(LENT) ? ' ' + DOUCEMENT : '');
+const consigne = (id, e) => ((DIT[geste(id)] || e[0] + '.') + enPlus(e)).replace(/\.( |$)/, `. ${nombre(e)}.$1`).replace(ELASTIQUE, e[4] === 3 ? 'Prends ton sac à dos.' : ELASTIQUE);
 // x : l'exercice qui vient, e : celui en cours. L'élastique est rappelé seulement s'il n'est pas déjà en main
-const ensuite = ([id, x], e) => { const n = x[0][0].toLowerCase() + x[0].slice(1); return `Juste après, ce sera ${LES.includes(id) ? 'les' : LA.includes(id) ? 'la' : 'le'} ${n}, ${nombre(x)}.${x[4] === 2 && e[4] !== 2 ? ' Prépare ton élastique.' : ''}`; };
+const ensuite = ([id, x], e) => { const n = x[0][0].toLowerCase() + x[0].slice(1); return `Juste après, ce sera ${LES.includes(geste(id)) ? 'les' : LA.includes(geste(id)) ? 'la' : 'le'} ${n}, ${nombre(x)}.${x[4] === 2 && e[4] !== 2 ? ' Prépare ton élastique.' : ''}`; };

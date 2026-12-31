@@ -185,7 +185,7 @@ details { color: var(--fonte); font-size: 15px; } summary { min-height: 44px; cu
 .epure .scene { flex: 1 1 0; min-height: 0; position: relative; display: flex; margin: 0 -20px; } .epure .corps { position: absolute; right: 14px; top: 0; gap: 4px; z-index: 1; } .epure .corps svg { height: 114px !important; }
 #app .epure .fig { background: none; flex: 1 1 0; min-height: 0; max-height: none; margin: 0; } .epure .fig svg > rect { opacity: 0; }
 .epure .kg { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 0; } .epure .kg h2 { font-size: 34px; } .epure .b { flex: none; margin-top: 20px; width: 100%; min-height: 64px; }
-.epure .kg div { text-align: center; } .epure .kg p { color: var(--fonte); font-size: 15px; } .epure .scene > h3 { position: absolute; left: 20px; top: 0; }
+.epure .kg div { text-align: center; } .epure .kg p { color: var(--fonte); font-size: 15px; } .epure .scene > h3 { position: absolute; left: 20px; top: 0; max-width: calc(100% - 152px); }
 /* exercice sur ordi */
 .titre { gap: 6px; } .titre h2 { flex: 1; } .poids > div { flex: 1; }
 @media (min-width: 1000px) { .o-exo main > .fig ~ p { top: 144px; } .o-exo .poids { gap: 48px; } .o-exo .poids > div { flex: none; } .o-exo .poids h3 { font-size: 36px; line-height: 1.15; } .o-exo .poids > div p, .o-exo .poids > div p:only-child { font-size: 19px; } }

@@ -52,14 +52,39 @@ Object.assign(MOUV, {
   etdos: [[268, 252, 240, 244, 152, 224, 201, 262, 139, 264, 118, 268, 201, 262, 139, 264, 118, 268, 281, 258, 322, 266], [270, 258, 241, 249, 150, 226, 201, 262, 139, 264, 118, 268, 201, 262, 139, 264, 118, 268, 285, 260, 327, 267]]
 });
 
-// Répétitions de départ [débute, reprend, continue], maximum, pas, version plus dure
+// Suite plus dure quand un exercice est au maximum : élastique tenu plus court, puis descente lente, ou les deux.
+// En plus de la forme habituelle, ces exercices ont en 9e le mouvement à montrer, et en 10e ce qui change, écrit au-dessus du personnage.
+Object.assign(EXOS, {
+  matine: ['Soulevé de terre', 'Arrière des cuisses et bas du dos', 10, 'fois', 2, ['is', 'fe', 'do'], 'c', "Dos plat, recule les fesses, tiens l'élastique court.", 'matine', ''],
+  gainage1: ['Gainage un pied levé', 'Abdos du haut et du bas', 20, 'secondes', 0, ['ah', 'ab'], 'b', 'Lève un pied, change à la moitié du temps.', 'gainage1', 'change de pied à la moitié']
+});
+MOUV.matine = [MOUV.matin[0].slice(0, 18).concat(MOUV.fente[0].slice(18)), MOUV.matin[1].slice(0, 18).concat([243, 147, 247, 189])];
+MOUV.gainage1 = MOUV.gainage.map((m) => m.map((v, i) => v - ({ 13: 8, 15: 24, 17: 24 }[i] || 0)));
+const geste = (id) => EXOS[id]?.[8] || id;
+const COURT = 'élastique court', LENT = 'descente en 3 s';
+const plusDur = (id, base, mots) => { const e = EXOS[base].slice(0, 8); e[7] = [mots.includes(COURT) ? "Tiens l'élastique plus bas." : '', mots.includes(LENT) ? 'Descends en 3 secondes.' : ''].filter(Boolean).join(' '); EXOS[id] = [...e, geste(base), mots.join(', ')]; };
+for (const x of ['rowing', 'curl', 'developpe', 'squatdev', 'fentecurl']) { plusDur(x + 'c', x, [COURT]); plusDur(x + 'l', x, [COURT, LENT]); }
+for (const x of ['matine', 'pompes', 'mollet1', 'pont1', 'crunch', 'jambes', 'inverse', 'deadbug', 'superman', 'pique', 'squat', 'fente']) plusDur(x + 'l', x, [LENT]);
+for (const x in EXOS) if (EXOS[x][9]?.includes(LENT)) LENTS[x] = (LENTS[geste(x)] || 3) + 2;
+
+// Répétitions de départ [débute, reprend, continue], maximum, pas, version plus dure.
+// Maximum bas exprès : on passe à plus dur plutôt que d'allonger la séance, qui reste vers 15 min avec 2 tours
 const PALIERS = {
-  fente: [8, 10, 12, 15, 1], squat: [10, 15, 15, 20, 1], matin: [10, 10, 12, 15, 1],
-  pont: [12, 15, 15, 20, 1, 'pont1'], pont1: [6, 8, 8, 15, 1], mollet: [15, 20, 20, 25, 1, 'mollet1'], mollet1: [8, 10, 10, 20, 1],
-  rowing: [10, 12, 15, 20, 1], curl: [10, 12, 15, 20, 1], superman: [8, 10, 12, 15, 1],
-  pompe: [6, 8, 10, 15, 1, 'pompes'], pompes: [5, 5, 6, 15, 1], pique: [5, 8, 10, 15, 1], developpe: [8, 10, 12, 15, 1], squatdev: [8, 10, 12, 15, 1], fentecurl: [6, 8, 10, 12, 1],
-  crunch: [10, 15, 15, 25, 1], jambes: [8, 12, 12, 20, 1], inverse: [8, 12, 12, 20, 1], deadbug: [6, 8, 10, 14, 1], gainage: [20, 30, 40, 60, 5]
+  fente: [8, 10, 12, 12, 1], squat: [10, 15, 15, 18, 1], matin: [10, 10, 12, 12, 1],
+  pont: [12, 15, 15, 18, 1, 'pont1'], pont1: [6, 8, 8, 10, 1], mollet: [15, 20, 20, 20, 1, 'mollet1'], mollet1: [8, 10, 10, 12, 1],
+  rowing: [10, 12, 15, 15, 1], curl: [10, 12, 15, 15, 1], superman: [8, 10, 12, 12, 1],
+  pompe: [6, 8, 10, 12, 1, 'pompes'], pompes: [5, 5, 6, 10, 1], pique: [5, 8, 10, 12, 1], developpe: [8, 10, 12, 12, 1], squatdev: [8, 10, 12, 12, 1], fentecurl: [6, 8, 10, 10, 1],
+  crunch: [10, 15, 15, 18, 1], jambes: [8, 12, 12, 15, 1], inverse: [8, 12, 12, 15, 1], deadbug: [6, 8, 10, 10, 1], gainage: [20, 30, 40, 45, 5],
+  // les suites plus dures
+  rowingc: [8, 10, 12, 15, 1], rowingl: [6, 8, 8, 10, 1], curlc: [8, 10, 12, 15, 1], curll: [6, 8, 8, 10, 1], developpec: [6, 8, 10, 12, 1], developpel: [5, 6, 8, 8, 1],
+  squatdevc: [6, 8, 10, 12, 1], squatdevl: [5, 6, 8, 8, 1], fentecurlc: [5, 6, 8, 9, 1], fentecurll: [4, 5, 6, 6, 1], matine: [8, 10, 12, 12, 1], matinel: [6, 6, 8, 8, 1],
+  pompesl: [4, 5, 6, 8, 1], mollet1l: [6, 8, 8, 8, 1], pont1l: [5, 6, 6, 7, 1], crunchl: [8, 10, 10, 12, 1], jambesl: [6, 8, 8, 10, 1], inversel: [6, 8, 8, 10, 1], deadbugl: [4, 5, 6, 6, 1],
+  supermanl: [5, 6, 8, 8, 1], piquel: [4, 5, 6, 8, 1], squatl: [6, 8, 10, 10, 1], fentel: [5, 6, 6, 7, 1], gainage1: [15, 20, 30, 45, 5]
 };
+for (const x of ['rowing', 'curl', 'developpe', 'squatdev', 'fentecurl']) { PALIERS[x][5] = x + 'c'; PALIERS[x + 'c'][5] = x + 'l'; }
+for (const x of ['matine', 'pompes', 'mollet1', 'pont1', 'crunch', 'jambes', 'inverse', 'deadbug', 'superman', 'pique', 'squat', 'fente']) PALIERS[x][5] = x + 'l';
+PALIERS.matin[5] = 'matine'; PALIERS.gainage[5] = 'gainage1';
+const moinsDur = (v) => Object.keys(PALIERS).find((x) => PALIERS[x][5] === v);
 const ABDOS = ['crunch', 'jambes', 'inverse', 'deadbug', 'gainage'];
 // Chaque séance touche tout le corps, donc chaque zone revient au moins 2 fois dès 2 séances par semaine.
 // [nom, exercices, abdos ajoutés si « Dessiner mes abdos »]
@@ -84,15 +109,21 @@ function adapte(id, r) {
   if (id === 'matin' && r.niv === 0) return 'pont';
   return id;
 }
-const depart = (id, r) => { const v = r.niv === 2 && PALIERS[id][5] || id; return { v, r: PALIERS[v][r.niv] }; };
-const etat = (id, r) => (r.prog || {})[id] || depart(id, r);
+// « Je continue » commence sur la version sans les genoux ou sur une jambe, jamais sur une suite plus dure
+const depart = (id, r) => { const d = PALIERS[id][5], v = r.niv === 2 && d && !EXOS[d][8] ? d : id; return { v, r: PALIERS[v][r.niv] }; };
+const sansElastique = (v, r) => !!EXOS[v][8] && EXOS[v][4] === 2 && !r.mat.includes('elastique');
+function etat(id, r) {
+  let t = (r.prog || {})[id] || depart(id, r);
+  while (sansElastique(t.v, r)) { const v = moinsDur(t.v); t = { v, r: PALIERS[v][3] }; }
+  return t;
+}
 
 // Au sol, on enchaîne en tours : une série de chaque exercice, puis on recommence. En salle, toutes les séries d'une machine à la suite.
 const enTours = (r) => r.lieu !== 'salle';
 // Repos après une série, selon l'effort de l'exercice : 0 léger (abdos, mollets), 1 moyen (une zone), 2 fort (plusieurs grandes zones).
 // Au sol c'est court, car chaque muscle se repose pendant les autres exercices. En salle, la série suivante reprend le même muscle.
 const FORTS = ['squatdev', 'fentecurl', 'fente', 'squat', 'matin', 'pont1', 'presse', 'tirage', 'rame', 'poitrine', 'epaulem'], LEGERS = [...ABDOS, 'mollet', 'mollet1'];
-const effort = (id) => FORTS.includes(id) ? 2 : LEGERS.includes(id) ? 0 : 1;
+const effort = (id) => { const g = { matine: 'matin', gainage1: 'gainage' }[geste(id)] || geste(id); return FORTS.includes(g) ? 2 : LEGERS.includes(g) ? 0 : 1; };
 const TOUR = 30; // au moins 30 s entre deux tours
 const souffle = (id, r, tour) => enTours(r) ? Math.max([15, 20, 30][effort(id)], tour ? TOUR : 0) : [30, 45, 60][effort(id)];
 // Répartit les abdos entre les autres exercices, pour qu'une zone se repose pendant qu'une autre travaille
@@ -132,14 +163,14 @@ function apres(j, r, finis, avis) {
     if (avis === 0) {
       if (t.r - pas >= min) t.r -= pas;
       else if (poids && k > q) kg[v] = k - q;
-      else if (v !== p) { t.v = p; t.r = PALIERS[p][3]; }
-      else t.r = Math.max(v === 'gainage' ? 10 : 3, t.r - pas);
+      else if (v !== p) { t.v = moinsDur(v); t.r = PALIERS[t.v][3]; }
+      else t.r = Math.max(e[3] === 'secondes' ? 10 : 3, t.r - pas);
     } else if (finis.includes(p)) {
       const monte = avis === 2 || r.obj.includes(0) || (r.obj.includes(1) && ABDOS.includes(p));
       if (!monte) continue;
       if (t.r < max) t.r = Math.min(max, t.r + pas * avis);
       else if (poids && k < (e[4] === 4 ? 200 : 10)) { kg[v] = k + q; t.r = min; }
-      else if (dur) { t.v = dur; t.r = PALIERS[dur][r.niv]; }
+      else if (dur && !sansElastique(dur, r)) { t.v = dur; t.r = PALIERS[dur][r.niv]; }
     } else continue;
     prog[p] = t;
   }

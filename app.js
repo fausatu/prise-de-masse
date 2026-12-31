@@ -275,11 +275,11 @@ P.exo = () => {
   const [id, e] = S.l[S.i], sec = e[3] === 'secondes', kg = kgDe(id, R()), rs = Math.max(0, Math.ceil((S.fin - Date.now()) / 1000));
   const nb = S.v === 'pause' ? S.reste : S.v === 'pret' || S.v === 'tient' ? rs : e[2], long = e[0].length > 16 ? 'long' : '', recule = S.i || (S.t && S.n) ? rond('gauche', 'exo', 'Exercice précédent', -1) : '', la = S.t ? S.i : S.n, L = S.l.length;
   const fort = bt(sec ? { exo: 'Je démarre', pret: 'Annuler', tient: 'Pause', pause: 'Je reprends' }[S.v] || 'Je démarre' : suivantDe() ? 'Suivant' : 'Terminé', sec ? 'temps' : 'serie', '', 'fort'), poids = [1, 3, 4].includes(e[4]), kilos = String(kg).replace('.', ',') + ' kg', confirme = e[4] === 4 && (R().kg || {})[id] == null, moins = rond('moins', 'kg', 'Moins lourd', id + '|-1'), plus = rond('plus', 'kg', 'Plus lourd', id + '|1');
-  const page = !ordi() ? epure({ barres: S.t ? [...Array(series())].map((_, n) => traits(L, S.i + (S.n - n) * L)).join('') : traits(series(), S.n), recule, stop: rond('non', 'stop', 'Arrêter'), nom: e[0], long, nb, sec: sec && S.v !== 'pret', fois: !sec, unite: S.v === 'pret' ? 'prépare-toi' : e[3] === 'par jambe' ? e[3] : '', z: e[5], bas: (poids ? `<div class="kg">${moins}<div><h2>${kilos}</h2>${confirme ? '<p>à confirmer</p>' : ''}</div>${plus}</div>` : '') + fort })
+  const page = !ordi() ? epure({ barres: S.t ? [...Array(series())].map((_, n) => traits(L, S.i + (S.n - n) * L)).join('') : traits(series(), S.n), recule, stop: rond('non', 'stop', 'Arrêter'), nom: e[0], long, nb, sec: sec && S.v !== 'pret', fois: !sec, unite: S.v === 'pret' ? 'prépare-toi' : e[3] === 'par jambe' ? e[3] : '', mot: e[9], z: e[5], bas: (poids ? `<div class="kg">${moins}<div><h2>${kilos}</h2>${confirme ? '<p>à confirmer</p>' : ''}</div>${plus}</div>` : '') + fort })
     : `<div class="tete titre"><h2>${e[0]}</h2>${recule}</div><div class="compte"><div><p class="geant" id="nb">${nb}</p><p class="unite">${S.v === 'pret' ? 'prépare-toi' : e[3].replace('fois', 'répétitions')}</p></div><div class="corps">${peint(e[5])}</div></div><div class="fig" id="fig">${FIG_SVG}</div><p>${e[7]}</p><div class="series">${traits(S.t ? L : series(), la)}<span>Série ${S.n + 1} sur ${series()}</span></div>` +
-      `<div class="poids">${poids ? `<h2>${kilos}</h2><p>${e[4] === 4 ? confirme ? 'à confirmer' : 'sur la machine' : 'dans ton sac'}</p>${moins}${plus}` : e[4] === 2 ? `<div><h3>Élastique</h3><p>${id === 'fentecurl' ? 'Sous le pied avant' : 'Pieds écartés, plus dur'}</p></div>` : ''}</div><div class="boutons">${bt('Arrêter', 'stop')}${fort}</div>`;
+      `<div class="poids">${poids ? `<h2>${kilos}</h2><p>${e[4] === 4 ? confirme ? 'à confirmer' : 'sur la machine' : 'dans ton sac'}</p>${moins}${plus}` : e[4] === 2 ? `<div><h3>Élastique</h3><p>${geste(id) === 'fentecurl' ? 'Sous le pied avant' : 'Pieds écartés, plus dur'}</p></div>` : ''}</div><div class="boutons">${bt('Arrêter', 'stop')}${fort}</div>`;
   if (S.v !== 'repos') return ['seance', page, 1];
-  const [, x] = S.l[S.i], go = S.faites ? 'Je reprends' : 'Je commence', c = `<h1 style="font-size:58px">Souffle</h1><p class="t n">${rs}</p><h2>${x[0]}</h2><p>Série ${S.n + 1} sur ${series()}, ${combien(x)}</p><div class="boutons" style="margin-top:18px">${bt(go, 'reprend', '', 'noir')}</div>`;
+  const [, x] = S.l[S.i], go = S.faites ? 'Je reprends' : 'Je commence', c = `<h1 style="font-size:58px">Souffle</h1><p class="t n">${rs}</p><h2>${x[0]}</h2><p>Série ${S.n + 1} sur ${series()}, ${combien(x)}</p>${x[9] ? `<p>${x[9][0].toUpperCase() + x[9].slice(1)}</p>` : ''}<div class="boutons" style="margin-top:18px">${bt(go, 'reprend', '', 'noir')}</div>`;
   return ['seance', `<div class="repos"><div class="c dessus" aria-hidden="true">${c.replace('<button', '<button tabindex="-1"')}</div><div class="fond" id="fond"><div class="c">${c}</div></div>${''}</div><button id="reprendre" class="b noir" data-a="reprend" style="position:fixed;z-index:9;left:max(20px,calc(50% - 260px));right:max(20px,calc(50% - 260px));bottom:max(20px,env(safe-area-inset-bottom))">${go}</button>`];
 };
 P.etire = () => {
@@ -315,13 +315,17 @@ const suiteSerie = () => {
 let mk = 0, av = 0; const calme = matchMedia('(prefers-reduced-motion: reduce)');
 // Le personnage en 3D arrive après l'app. Tant qu'il se charge la place reste vide, et s'il ne s'ouvre pas on garde le dessin
 let P3 = null, etat3 = 0; const VUES = new Map();
-const POSES = { squatdev: 0, squat: 1, curl: 1, jack: 1, crunch: 1, rowing: 1, fente: 1, pont: 1, pont1: 1, superman: 1, matin: 1, jambes: 0.45, deadbug: 1, curlp: 1, tricepsp: 1, legcurl: 0.6, rame: 1, mollet: 1, mollet1: 1 }, ALLURE = { squatdev: 4600, fentecurl: 4000 };
+const POSES = { squatdev: 0, squat: 1, curl: 1, jack: 1, crunch: 1, rowing: 1, fente: 1, pont: 1, pont1: 1, superman: 1, matin: 1, jambes: 0.45, deadbug: 1, curlp: 1, tricepsp: 1, legcurl: 0.6, rame: 1, mollet: 1, mollet1: 1, matine: 1 }, ALLURE = { squatdev: 4600, fentecurl: 4000 };
+// Descente lente : 3 s pour descendre, 2 s pour le reste. Ces mouvements descendent en allant vers leur 2e position
+const lent = (id) => !!EXOS[id]?.[9]?.includes(LENT), BAISSE = ['squat', 'fente', 'fentecurl', 'matin', 'matine', 'pompes', 'deadbug', 'pique'];
+const allure = (id) => lent(id) ? LENTS[id] * 1000 : P3 && ALLURE[geste(id)];
+const temps = (id, m) => { if (!lent(id)) return m; const a = BAISSE.includes(geste(id)) ? 3000 / allure(id) : 1 - 3000 / allure(id); return m < a ? m / a / 2 : 0.5 + (m - a) / (1 - a) / 2; };
 const sans3 = (e) => { if (e) console.error(e); etat3 = 3; P3 = null; document.body.classList.remove('vient3'); if (pret && V.v === 'seance' && !S) dessine(); };
 function charge3() {
   if (etat3) return; etat3 = 1; document.body.classList.add('vient3'); setTimeout(() => etat3 === 1 && document.body.classList.remove('vient3'), 6000);
   Promise.all([import('./perso3d.js'), import('./corps3d.js')]).then(([m, c]) => { P3 = m.creePerso(c.default); etat3 = 2; document.body.classList.remove('vient3'); if (V.v === 'seance' && !S) cadre(); }).catch(sans3);
 }
-const donne3 = (id, e, q) => { const [A, B] = MOUV[id] || [MOUV.mollet[0], MOUV.mollet[0]], z = e[5] || [...CHAUFFE, ...ETIRE].find((x) => x[0] === id)?.[4] || []; return { A, B, q, id, zones: z.map((x) => x === 'br' ? 'bi' : x), elast: e[4] === 2, sac: e[4] === 1 || e[4] === 3 ? e[4] : 0 }; };
+const donne3 = (id0, e, q) => { const id = geste(id0), [A, B] = MOUV[id] || [MOUV.mollet[0], MOUV.mollet[0]], z = e[5] || [...CHAUFFE, ...ETIRE].find((x) => x[0] === id)?.[4] || []; return { A, B, q, id, zones: z.map((x) => x === 'br' ? 'bi' : x), elast: e[4] === 2, sac: e[4] === 1 || e[4] === 3 ? e[4] : 0 }; };
 const toile = (l, h) => { const c = document.createElement('canvas'), r = Math.min(2, devicePixelRatio || 1); c.width = Math.round(l * r); c.height = Math.round(h * r); c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Le mouvement'); return c; };
 // L'exercice animé, 30 images par seconde au plus pour ménager la batterie
 let vu3 = 0;
@@ -335,8 +339,8 @@ function bouge3(f, id, e, q, t) {
   P3.peint(c, { ...donne3(id, e, q), bas: true, coin, miroir, haut0: f.closest('.epure') ? mot / b.height : 0 });
 }
 // Place le personnage. q : de 0, début du mouvement, à 1, fin du mouvement
-function bougeFig(f, id, e, q) {
-  const [A, B] = MOUV[id] || [], o = id === 'jack' ? saute(q) : pose(A.map((v, i) => v + (B[i] - v) * q), e, id);
+function bougeFig(f, id0, e, q) {
+  const id = geste(id0), [A, B] = MOUV[id] || [], o = id === 'jack' ? saute(q) : pose(A.map((v, i) => v + (B[i] - v) * q), e, id);
   if (e[4] === 3) o.bm = 1;
   f._l = f._l || [...f.querySelectorAll('[data-d],[data-t],[data-o],[data-w]')];
   for (const n of f._l) { const d = n.dataset; if (d.d) n.setAttribute('d', o[d.d]); if (d.t) n.setAttribute('transform', o[d.t]); if (d.o) n.setAttribute('opacity', o[d.o]); if (d.w) n.setAttribute('stroke-width', o[d.w]); }
@@ -346,7 +350,7 @@ const vignette = (id) => FIG_SVG.replace('<svg', `<svg data-vig="${id}"`);
 function cadre() {
   charge3(); const l = seanceVue(), exos = Object.fromEntries(exosPour(l, R()).map(([id, e]) => [id, e]));
   app.querySelectorAll('[data-vig]').forEach((f) => {
-    const id = f.dataset.vig; if (P3) { const b = f.getBoundingClientRect(), e = exos[id] || [], k = [id, e[4], b.width, b.height, devicePixelRatio].join(); if (!b.width || !b.height) return; try { let c = VUES.get(k); if (!c) { c = toile(b.width, b.height); if (!P3.photo(c, donne3(id, e, POSES[id] ?? 0))) throw new Error('image vide'); VUES.set(k, c); } if (c.isConnected) { const d = toile(b.width, b.height); d.getContext('2d').drawImage(c, 0, 0); c = d; } f.replaceWith(c); return; } catch (x) { sans3(x); return; } }
+    const id = f.dataset.vig; if (P3) { const b = f.getBoundingClientRect(), e = exos[id] || [], k = [id, e[4], b.width, b.height, devicePixelRatio].join(); if (!b.width || !b.height) return; try { let c = VUES.get(k); if (!c) { c = toile(b.width, b.height); if (!P3.photo(c, donne3(id, e, POSES[geste(id)] ?? 0))) throw new Error('image vide'); VUES.set(k, c); } if (c.isConnected) { const d = toile(b.width, b.height); d.getContext('2d').drawImage(c, 0, 0); c = d; } f.replaceWith(c); return; } catch (x) { sans3(x); return; } }
     bougeFig(f, id, exos[id] || [], id === 'jack' ? 0.75 : 0.15); f.querySelector(':scope > rect')?.remove();
     const m = f.getScreenCTM()?.inverse(); if (!m) return; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const n of f.querySelectorAll('path,rect,circle,line')) { const c = n.getBoundingClientRect(); if (!c.width && !c.height || n.closest('[opacity="0"]')) continue; const a = new DOMPoint(c.left, c.top).matrixTransform(m), b = new DOMPoint(c.right, c.bottom).matrixTransform(m); x0 = Math.min(x0, a.x); y0 = Math.min(y0, a.y); x1 = Math.max(x1, b.x); y1 = Math.max(y1, b.y); }
@@ -355,8 +359,8 @@ function cadre() {
 }
 function boucle(t) {
   anim = 0; if (!S || V.v !== 'seance' || S.v === 'fin') return;
-  const dt = Math.min(100, t - av); av = t; if (!calme.matches) mk = (mk + dt / (S.k != null && S.g === CHAUFFE ? 1200 : P3 && S.k == null && ALLURE[S.l[S.i][0]] || 3000)) % 1;
-  const g = $('#fig'), f = g?.querySelector('svg'); if (g) { const [id, e] = S.k != null ? [S.g[S.k][0], []] : S.l[S.i], q = calme.matches ? 1 : (1 - Math.cos(mk * 2 * Math.PI)) / 2; if (P3) { try { bouge3(g, id, e, q, t); } catch (x) { g.innerHTML = FIG_SVG; sans3(x); } } else if (f) bougeFig(f, id, e, q); }
+  const dt = Math.min(100, t - av); av = t; if (!calme.matches) mk = (mk + dt / (S.k != null && S.g === CHAUFFE ? 1200 : S.k == null && allure(S.l[S.i][0]) || 3000)) % 1;
+  const g = $('#fig'), f = g?.querySelector('svg'); if (g) { const [id, e] = S.k != null ? [S.g[S.k][0], []] : S.l[S.i], q = calme.matches ? 1 : (1 - Math.cos((S.k == null ? temps(id, mk) : mk) * 2 * Math.PI)) / 2; if (P3) { try { bouge3(g, id, e, q, t); } catch (x) { g.innerHTML = FIG_SVG; sans3(x); } } else if (f) bougeFig(f, id, e, q); }
   if (['repos', 'pret', 'tient', 'place', 'etire'].includes(S.v)) {
     const r = (S.fin - Date.now()) / 1000, n = Math.max(0, Math.ceil(r));
     if (S.v === 'repos') { document.querySelectorAll('.repos .n').forEach((x) => { if (x.textContent !== String(n)) x.textContent = n; }); const g = $('#fond'); if (g) g.style.clipPath = `inset(${Math.min(100, Math.max(0, r / S.r * 100)).toFixed(1)}% 0 0 0)`; }
