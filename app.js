@@ -57,18 +57,27 @@ const H = () => ({ tard: [], ferie: [], tot: 1080, soir: 1260, ...lis('horaires'
 const tard = (k) => H().tard.includes(k), maison = (k) => H().ferie.includes(k) || [0, 6].includes(jour(k).getDay());
 const retour = (k) => J(k).ret ?? (tard(k) ? H().soir : H().tot);
 
+// Objectifs choisis au départ, dans l'ordre de OBJ
+const veut = (i) => R().obj.includes(i), TROISF = 2, VARIE = 3;
+// Temps de cuisine permis. « Manger 3 fois » : 20 minutes au plus en semaine, 10 les soirs de retour tardif
+const maxi = (k, s) => s === 'pd' ? (maison(k) ? 999 : 10) : s === 'grig' ? 999 : s === 'din' && tard(k) ? (veut(TROISF) ? 10 : 15) : veut(TROISF) && !maison(k) ? 20 : 999;
+// « Varier » : ce qui se ressemble d'un repas à l'autre, l'aliment principal puis le féculent
+const PRINC = ['poulet', 'poisson', 'hache', 'steak', 'thon', 'lentilles', 'chiches', 'rouges', 'oeufs'], FEC = ['riz', 'pates', 'frites', 'plantain', 'semoule', 'pain'];
+const pareil = (a, b) => { const x = (l) => l.some((g) => a.i.includes(g) && b.i.includes(g)); return (a.id === b.id ? 9 : 0) + (x(PRINC) ? 2 : 0) + (x(FEC) ? 1 : 0); };
 // Le menu avance jour après jour depuis une date fixe : il évite les plats des derniers repas
 const DEBUT = '2026-12-28', cache = { k: '', j: [] };
 function menu(k) {
-  const n = Math.max(0, ecart(DEBUT, k)), sig = JSON.stringify([R().st, perso().map((p) => [p.id, p.s, p.m])]);
-  if (cache.k !== sig) { cache.k = sig; cache.j = []; cache.vu = {}; }
+  const n = Math.max(0, ecart(DEBUT, k)), sig = JSON.stringify([R().st, veut(TROISF), veut(VARIE), perso().map((p) => [p.id, p.s, p.m, p.i])]);
+  if (cache.k !== sig) { cache.k = sig; cache.j = []; cache.vu = {}; cache.der = []; }
   const pool = (s) => { const a = tous().filter((p) => p.s.includes(s) && statut(p) === 'aime'); return a.length ? a : PLATS.filter((p) => p.s.includes(s) && p.t === 'aime'); };
   const P = { p: pool('p'), r: pool('r'), g: pool('g') };
   for (let i = cache.j.length; i <= n; i++) {
     const kk = plusJ(DEBUT, i), o = {};
-    const prend = (s, f, x) => { let l = P[s].filter(f); if (!l.length) l = P[s]; const c = l.map((p, z) => [p, (cache.vu[p.id] ?? -99 + ((z * 7) % 5))]).sort((a, b) => a[1] - b[1])[0][0]; cache.vu[c.id] = i + x; return c.id; };
-    o.pd = prend('p', (p) => maison(kk) || p.m <= 10, 0); o.dej = prend('r', () => true, 0.1); o.grig = prend('g', (p) => p.id !== o.pd, 0.2);
-    o.din = prend('r', (p) => p.id !== o.dej && (!tard(kk) || p.m <= 15), 0.3); cache.j.push(o);
+    // Un plat revu il y a longtemps passe devant ; avec « Varier », un plat qui ressemble aux 3 derniers repas recule
+    const gene = (p) => veut(VARIE) ? cache.der.reduce((a, q, z) => a + pareil(p, q) * (z + 1) * 0.35, 0) : 0;
+    const prend = (s, f, x) => { let l = P[s].filter(f); if (!l.length) l = P[s]; const c = l.map((p, z) => [p, (cache.vu[p.id] ?? -99 + ((z * 7) % 5)), s === 'r' ? gene(p) : 0]).sort((a, b) => (a[1] + a[2]) - (b[1] + b[2]))[0][0]; cache.vu[c.id] = i + x; if (s !== 'g') cache.der = [...cache.der, c].slice(-3); return c.id; };
+    o.pd = prend('p', (p) => p.m <= maxi(kk, 'pd'), 0); o.dej = prend('r', (p) => p.m <= maxi(kk, 'dej'), 0.1); o.grig = prend('g', (p) => p.id !== o.pd, 0.2);
+    o.din = prend('r', (p) => p.id !== o.dej && p.m <= maxi(kk, 'din'), 0.3); cache.j.push(o);
   }
   return cache.j[n];
 }
@@ -78,7 +87,7 @@ const repas = (k, s) => { const m = J(k).m[s] || {}, id = m.p || menu(k)[s]; ret
 // Le plat retenu et 3 autres, dans un ordre fixe : on voit lequel est pris
 const options = (k, s) => {
   const pris = repas(k, s).p.id, base = menu(k)[s], jour3 = ['pd', 'dej', 'din', 'grig'].filter((x) => x !== s).map((x) => repas(k, x).p.id), c = { pd: 'p', grig: 'g' }[s] || 'r';
-  const l = tous().filter((p) => statut(p) === 'aime' && p.s.includes(c) && p.id !== base && !jour3.includes(p.id) && (s !== 'din' || !tard(k) || p.m <= 15)), d = Math.max(0, ecart(DEBUT, k)) * 3;
+  const l = tous().filter((p) => statut(p) === 'aime' && p.s.includes(c) && p.id !== base && !jour3.includes(p.id) && (s === 'pd' || p.m <= maxi(k, s))), d = Math.max(0, ecart(DEBUT, k)) * 3;
   const o = [base, ...l.map((_, i) => l[(i + d) % l.length].id)].slice(0, 5); if (pris !== 'cmd' && !o.includes(pris)) o[0] = pris;
   return o;
 };
