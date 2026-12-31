@@ -84,7 +84,7 @@ function menu(k) {
 }
 const NS = { pd: 'Petit déj', dej: 'Déjeuner', din: 'Dîner', grig: 'Je grignote' }, TROIS = ['pd', 'dej', 'din'];
 const CMD = { id: 'cmd', n: 'Commandé', m: 0, q: [], e: [], i: [], o: '50% 50%' };
-const repas = (k, s) => { const m = J(k).m[s] || {}, id = m.p || menu(k)[s]; return { p: id === 'cmd' ? { ...CMD } : plat(id) || plat(menu(k)[s]), ok: !!m.ok }; };
+const repas = (k, s) => { const m = J(k).m[s] || {}, id = m.p || menu(k)[s]; return { p: id === 'cmd' ? { ...CMD } : plat(id) || plat(menu(k)[s]), ok: !!m.ok, non: !!m.non && !m.ok }; };
 // Le plat retenu et 3 autres, dans un ordre fixe : on voit lequel est pris
 const options = (k, s) => {
   const pris = repas(k, s).p.id, base = menu(k)[s], jour3 = ['pd', 'dej', 'din', 'grig'].filter((x) => x !== s).map((x) => repas(k, x).p.id), c = { pd: 'p', grig: 'g' }[s] || 'r';
@@ -123,20 +123,22 @@ const nav = (on) => `<nav aria-label="Pages">${[['jour', 'Jour'], ['seance', 'S�
 const deuxH = (k) => ordi() ? `<p>${dateC(k)}</p>` : rond('coeur', 'va', 'Mes plats', 'plats') + rond('heure', 'va', 'Mes heures', 'heures');
 // Un repas compte à partir de l'inscription : le premier jour, seulement si son heure n'était pas déjà passée
 const compte = (k, s) => { const { depuis = '', depuisM } = R(); return k > depuis || k === depuis && depuisM != null && heure(k, s) >= depuisM; };
-const rate = (k, s) => !repas(k, s).ok && compte(k, s) && (k < auj() || k === auj() && s !== 'din' && mnt() >= heure(k, s) + 150);
+// Sauté : marqué à la main, ou tout seul 2 h 30 après l'heure (le lendemain pour le dîner)
+const oublie = (k, s) => !repas(k, s).ok && compte(k, s) && (k < auj() || k === auj() && s !== 'din' && mnt() >= heure(k, s) + 150);
+const rate = (k, s) => repas(k, s).non || oublie(k, s);
 const rep = (k, s) => { const r = repas(k, s), sauté = rate(k, s); return `<button class="repas ${r.ok ? 'mange' : ''}" data-a="plat" data-v="${k}|${s}" aria-label="${NS[s]}, ${esc(r.p.n)}${r.ok ? ', mangé' : ''}"><span class="im">${imR(r.p)}${r.ok ? coche : ''}</span><span><h3>${NS[s]}</h3><p ${sauté ? 'class="rate"' : ''}>${sauté ? 'Sauté' : esc(r.p.n)}</p></span></button>`; };
 
 /* ---------- pages ---------- */
 const P = {};
 P.jour = () => {
   const k = V.k || auj(), a = k === auj(), t = a ? mnt() : k < auj() ? 9999 : 0, sc = seance(k), aFaire = sc != null && !faite(k);
-  const reste = TROIS.filter((s) => !repas(k, s).ok); let s = reste.find((x) => x === 'din' || t < heure(k, x) + 150), saute = null;
-  if (a) saute = reste.find((x) => rate(k, x) && t < heure(k, x) + 330 && t < heure(k, s || 'din') - 60);
+  const reste = TROIS.filter((s) => !repas(k, s).ok); let s = reste.find((x) => !repas(k, x).non && (x === 'din' || t < heure(k, x) + 150)), saute = null;
+  if (a) saute = reste.find((x) => x !== 'din' && rate(k, x) && t < heure(k, x) + 330 && t < heure(k, s || 'din') - 60);
   const tete = `<div class="tete">${V.k ? rond('gauche', 'retour', 'Retour') : ''}<h1>${nomJ(k)}</h1>${deuxH(k)}</div>`, titre = (l, c = '') => `<div class="ligne"><p class="${c}">${l}</p>${ordi() ? '' : `<p>${dateC(k)}</p>`}</div>`;
   const autres = (x) => `<div class="duo">${TROIS.filter((y) => y !== x).map((y) => rep(k, y)).join('')}</div>`;
   const grig = repas(k, 'grig'), nc = liste().l.length;
   const extra = `<div class="duo"><button class="mini" data-a="plat" data-v="${k}|grig"><h3>Je grignote</h3><p>${grig.ok ? 'Mangé' : esc(grig.p.n)}</p></button>${phDue(k) ? `<button class="mini" data-a="va" data-v="prendre"><h3>Ma photo</h3><p>À prendre</p></button>` : `<button class="mini" data-a="nav" data-v="courses"><h3>Courses</h3><p>${nc ? nc + ' produit' + (nc > 1 ? 's' : '') : 'Rien à prendre'}</p></button>`}</div>`;
-  if (k < auj() || !s && !aFaire) { const d = plusJ(k, 1), r = repas(d, 'pd'), n = 3 - reste.length; return ['jour', tete + titre(k < auj() ? 'Journée finie' : "C'est fait") + `<div class="duree"><p class="geant">${n}</p><p class="unite">repas mangé${n > 1 ? 's' : ''}</p></div><div class="duo">${TROIS.map((y) => rep(k, y)).join('')}</div>` + `<button class="plat" data-a="plat" data-v="${d}|pd">${imR(r.p)}<span class="et"><h2>${esc(r.p.n)}</h2><p>${a ? 'Demain' : nomJ(d)}, petit déj</p></span></button>`, 1]; }
+  if (k < auj() || !s && !aFaire) { const d = plusJ(k, 1), r = repas(d, 'pd'), n = 3 - reste.length; return ['jour', tete + titre(k < auj() || n < 3 ? 'Journée finie' : "C'est fait") + `<div class="duree"><p class="geant">${n}</p><p class="unite">repas mangé${n > 1 ? 's' : ''}</p></div><div class="duo">${TROIS.map((y) => rep(k, y)).join('')}</div>` + `<button class="plat" data-a="plat" data-v="${d}|pd">${imR(r.p)}<span class="et"><h2>${esc(r.p.n)}</h2><p>${a ? 'Demain' : nomJ(d)}, petit déj</p></span></button>`, 1]; }
   if (saute) { const q = repas(k, 'grig').ok ? plat('om') : repas(k, 'grig').p; const p = q.m <= 10 ? q : plat('yo'); return ['jour', tete + titre(NS[saute] + ' sauté', 'rate') + `<div class="duree"><p class="geant">${p.m}</p><p class="unite">minutes</p></div>` + autres(saute) + `<button class="plat" data-a="rattrape" data-v="${saute}|${p.id}">${im(p)}<span class="et"><h2>${esc(p.n)}</h2><p>Pour rattraper</p></span></button><div class="boutons">${bt('Je mange ça', 'rattrape', saute + '|' + p.id, 'fort')}${bt("J'ai déjà mangé", 'mange', k + '|' + saute)}</div>`, 1]; }
   s = s || 'din'; const r = repas(k, s), soir = s === 'din';
   if (soir) {
@@ -144,16 +146,16 @@ P.jour = () => {
     const h = chez ? titre(sc == null ? 'Pas de séance' : faite(k) ? 'Séance faite' : 'Séance à') + `<p class="geant">${sc != null && !faite(k) ? hm(heureS(k)) : hm(heure(k, 'din')) }</p>` : titre(tard(k) && J(k).ret == null ? 'À la maison au plus tard à' : 'À la maison à') + `<div class="duree"><p class="geant">${hm(retour(k))}</p>${pm}</div>`;
     const cmd = r.p.id === 'cmd', bs = r.ok ? '' : cmd ? bt("J'ai mangé", 'mange', k + '|din', 'fort') + bt('Annuler', 'sansCmd', k) : bt('Je cuisine', 'plat', k + '|din', 'fort') + bt('Je commande', 'cmd', k) + bt('Flemme', 'flemme', k + '|din');
     const h2 = chez && (sc == null || faite(k)) ? h.replace(/(<p class="">)[^<]*/, `$1${sc == null ? 'Pas de séance, dîner à' : 'Séance faite, dîner à'}`) : h;
-    if (aFaire && k >= auj()) return ['jour', tete + h2 + autres('din') + extra + `<div class="plat soir"><img class="nb" src="img/halt.jpg" alt=""><button class="seance" data-a="seance" data-v="${k}"><p class="t">${hm(heureS(k))}</p><h2>Séance</h2><p>${programme(R())[sc][0]}</p></button><button class="et" data-a="plat" data-v="${k}|din"><h3>Dîner</h3><p class="petit">${esc(r.p.n)}${r.ok ? ', mangé' : r.p.m ? ', ' + r.p.m + ' min' : ''}</p></button>${imR(r.p).replace('<img', `<img class="diner" data-a="plat" data-v="${k}|din"`)}</div><div class="boutons">${bt("Je m'entraîne", 'seance', k, 'fort')}${bt("J'ai la flemme", 'flemme', k + '|din')}</div>`, 1];
+    if (aFaire && k >= auj()) return ['jour', tete + h2 + autres('din') + extra + `<div class="plat soir"><img class="nb" src="img/halt.jpg" alt=""><button class="seance" data-a="seance" data-v="${k}"><p class="t">${hm(heureS(k))}</p><h2>Séance</h2><p>${programme(R())[sc][0]}</p></button><button class="et" data-a="plat" data-v="${k}|din"><h3>Dîner</h3><p class="petit">${esc(r.p.n)}${r.ok ? ', mangé' : r.non ? ', sauté' : r.p.m ? ', ' + r.p.m + ' min' : ''}</p></button>${imR(r.p).replace('<img', `<img class="diner" data-a="plat" data-v="${k}|din"`)}</div><div class="boutons">${bt("Je m'entraîne", 'seance', k, 'fort')}${bt("J'ai la flemme", 'flemme', k + '|din')}</div>`, 1];
     return ['jour', tete + h2 + autres('din') + extra + `<button class="plat" data-a="plat" data-v="${k}|din">${imR(r.p)}<span class="et"><h2>${esc(r.p.n)}</h2><p>Dîner${r.ok ? ', mangé' : r.p.m ? ', ' + r.p.m + ' minutes' : ''}</p></span></button>${rangee(k, 'din')}<div class="boutons">${bs}</div>`, 1];
   }
-  return ['jour', tete + titre(NS[s] + ' prêt en') + `<div class="duree"><p class="geant">${r.p.m}</p><p class="unite">minutes</p></div>` + autres(s) + `<button class="plat" data-a="plat" data-v="${k}|${s}">${imR(r.p)}<span class="et"><h2>${esc(r.p.n)}</h2><p>${NS[s]}</p></span></button>${rangee(k, s)}<div class="boutons">${r.p.id === 'cmd' ? bt("J'ai mangé", 'mange', k + '|' + s, 'fort') : bt('Je cuisine', 'plat', k + '|' + s, 'fort')}${bt("J'ai la flemme", 'flemme', k + '|' + s)}</div>`, 1];
+  return ['jour', tete + titre(NS[s] + ' prêt en') + `<div class="duree"><p class="geant">${r.p.m}</p><p class="unite">minutes</p></div>` + autres(s) + `<button class="plat" data-a="plat" data-v="${k}|${s}">${imR(r.p)}<span class="et"><h2>${esc(r.p.n)}</h2><p>${NS[s]}</p></span></button>${rangee(k, s)}<div class="boutons">${r.p.id === 'cmd' ? bt("J'ai mangé", 'mange', k + '|' + s, 'fort') : bt('Je cuisine', 'plat', k + '|' + s, 'fort')}${bt("J'ai la flemme", 'flemme', k + '|' + s)}${a && t >= heure(k, s) ? bt("Je l'ai sauté", 'saute', k + '|' + s) : ''}</div>`, 1];
 };
 P.plat = () => {
   const r = V.k ? repas(V.k, V.s) : null, p = V.id ? plat(V.id) : r.p; if (!p) return P.plats();
-  const f = V.f || [], st = statut(p), fut = V.k && V.k > auj();
-  return ['jour', `<div class="haut">${imR(p)}${ordi() ? '' : rond('gauche', 'retour', 'Retour')}</div>${V.k ? rangee(V.k, V.s) : ''}${ordi() ? `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1>${esc(p.n)}</h1></div>` : `<h1>${esc(p.n)}</h1>`}` + (p.id === 'cmd' ? '' : `<div class="recette"><div><p class="geant">${p.m}</p><p class="unite">minutes</p></div><ul>${p.q.map((q) => `<li>${esc(q)}</li>`).join('')}</ul></div><div class="etapes">${p.e.map((e, i) => `<button class="etape" data-a="etape" data-v="${i}" aria-pressed="${!!f[i]}"><span class="t">${i + 1}</span>${esc(e)}</button>`).join('')}</div>`) +
-    `<div class="boutons bas">${V.k ? (r.ok ? bt('Finalement non', 'pasmange', V.k + '|' + V.s) : (fut ? '' : bt("J'ai mangé", 'mange', V.k + '|' + V.s, 'fort')) + bt('Autre plat', 'flemme', V.k + '|' + V.s + '|tout')) : st === 'jamais' ? bt('Remettre', 'st', p.id + '|' + (p.t === 'gouter' ? 'gouter' : 'aime'), 'fort') : bt('Je le veux ce soir', 'cesoir', p.id, 'fort') + bt('Plus jamais', 'st', p.id + '|jamais')}</div>` + (p.id.startsWith('pl-') && !V.k ? bt('Supprimer ce plat', 'suppPlat', p.id) : ''), 1];
+  const f = V.f || [], st = statut(p), fut = V.k && V.k > auj(), peut = V.k && !fut && !r.ok && V.s !== 'grig' && !oublie(V.k, V.s);
+  return ['jour', `<div class="haut">${imR(p)}${ordi() ? '' : rond('gauche', 'retour', 'Retour')}</div>${V.k ? rangee(V.k, V.s) : ''}${ordi() ? `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1>${esc(p.n)}</h1></div>` : `<h1>${esc(p.n)}</h1>`}` + (V.k && !fut && V.s !== 'grig' && rate(V.k, V.s) ? `<p class="rate">${NS[V.s]} sauté</p>` : '') + (p.id === 'cmd' ? '' : `<div class="recette"><div><p class="geant">${p.m}</p><p class="unite">minutes</p></div><ul>${p.q.map((q) => `<li>${esc(q)}</li>`).join('')}</ul></div><div class="etapes">${p.e.map((e, i) => `<button class="etape" data-a="etape" data-v="${i}" aria-pressed="${!!f[i]}"><span class="t">${i + 1}</span>${esc(e)}</button>`).join('')}</div>`) +
+    `<div class="boutons bas">${V.k ? (r.ok ? bt('Finalement non', 'pasmange', V.k + '|' + V.s) : (fut ? '' : bt("J'ai mangé", 'mange', V.k + '|' + V.s, 'fort')) + bt('Autre plat', 'flemme', V.k + '|' + V.s + '|tout') + (peut ? r.non ? bt('Finalement non', 'passaute', V.k + '|' + V.s) : bt("Je l'ai sauté", 'saute', V.k + '|' + V.s) : '')) : st === 'jamais' ? bt('Remettre', 'st', p.id + '|' + (p.t === 'gouter' ? 'gouter' : 'aime'), 'fort') : bt('Je le veux ce soir', 'cesoir', p.id, 'fort') + bt('Plus jamais', 'st', p.id + '|jamais')}</div>` + (p.id.startsWith('pl-') && !V.k ? bt('Supprimer ce plat', 'suppPlat', p.id) : ''), 1];
 };
 const choixFlemme = () => { const s = V.s === 'pd' ? 'p' : V.s === 'grig' ? 'g' : 'r', b = tous().filter((p) => statut(p) === 'aime' && p.id !== repas(V.k, V.s).p.id); let l = V.tout ? b.filter((p) => p.s.includes(s)) : b.filter((p) => p.m <= 10); return (l.length ? l : b).sort((a, z) => (z.s.includes(s) - a.s.includes(s)) || a.m - z.m); };
 P.flemme = () => {
@@ -189,7 +191,7 @@ function prochains() {
   for (let i = 0; i < 21; i++) {
     const k = plusJ(auj(), i), sc = seance(k), fini = faite(k);
     for (const s of ['pd', 'dej', 'grig', 'din']) {
-      const r = repas(k, s), h = heure(k, s), li = `k=${k}&s=${s}`; if (r.ok) continue;
+      const r = repas(k, s), h = heure(k, s), li = `k=${k}&s=${s}`; if (r.ok || r.non) continue;
       if (s === 'grig' && heure(k, 'din') - h < 30) continue; // le dîner arrive juste après
       if (rap(s)) pose(s, k, h, NS[s], r.p.n, li);
       if (rap(s) && rap('relance') && s !== 'grig') pose('re-' + s, k, h + 30, 'Tu as mangé ?', r.p.n, li);
@@ -325,7 +327,7 @@ P.semaine = () => {
 const COU = () => ({ c: {}, stock: {}, achats: {}, plus: {}, ...lis('courses') });
 function liste() {
   const c = COU(), b = {};
-  for (let i = 0; i < 3; i++) { const k = plusJ(auj(), i); for (const s of ['pd', 'dej', 'grig', 'din']) { const r = repas(k, s); if (r.ok || r.p.id === 'cmd') continue; for (const g of r.p.i) (b[g] = b[g] || []).push(r.p); } }
+  for (let i = 0; i < 3; i++) { const k = plusJ(auj(), i); for (const s of ['pd', 'dej', 'grig', 'din']) { const r = repas(k, s); if (r.ok || r.non || r.p.id === 'cmd') continue; for (const g of r.p.i) (b[g] = b[g] || []).push(r.p); } }
   const l = Object.keys(b).filter((g) => { const d = c.stock[g]; return !d || ecart(d, auj()) >= (ING[g]?.[2] || 7); }).map((g) => ({ g, n: ING[g]?.[0] || g, p: ING[g]?.[1] || 0, ac: ING[g]?.[3], pl: b[g], x: !!c.c[g] }));
   // Budget lu dans l'app budget. On retire les courses payées ici qui ne sont pas encore parties.
   const mois = auj().slice(0, 7), b0 = D.budget?.m === mois ? D.budget : null, dep = Object.values(c.achats).filter((a) => a.d.startsWith(mois) && !a.e).reduce((a, x) => a + x.t, 0);
@@ -399,16 +401,18 @@ const X = {
   nav: (v) => { pile.length = 0; V = { v }; if (S?.v === 'fin') S = null; dessine(); scrollTo(0, 0); }, va: (v) => va(v), retour: retourne,
   plat: (v) => { const [k, s] = v.split('|'); va('plat', { k, s }); }, voir: (id) => va('plat', { id }), gout: (id) => va('gout', { id }), onglet: (g) => { V.g = g; dessine(); },
   etape: (i) => { V.f = V.f || []; V.f[i] = !V.f[i]; dessine(); },
-  mange: (v) => { const [k, s] = v.split('|'), p = repas(k, s).p; poseRepas(k, s, { p: p.id, ok: 1 }); if (statut(p) === 'essai') st(p.id, 'avis'); V = pile.length && V.v !== 'jour' && pile.find((x) => x.v === 'jour') || { v: 'jour' }; pile.length = 0; dessine(); scrollTo(0, 0); },
+  mange: (v) => { const [k, s] = v.split('|'), p = repas(k, s).p; poseRepas(k, s, { p: p.id, ok: 1, non: 0 }); if (statut(p) === 'essai') st(p.id, 'avis'); V = pile.length && V.v !== 'jour' && pile.find((x) => x.v === 'jour') || { v: 'jour' }; pile.length = 0; dessine(); scrollTo(0, 0); },
+  saute: (v) => { const [k, s] = v.split('|'); poseRepas(k, s, { ok: 0, non: 1 }); V = { v: 'jour', ...(k === auj() ? {} : { k }) }; if (k === auj()) pile.length = 0; dessine(); scrollTo(0, 0); },
+  passaute: (v) => { const [k, s] = v.split('|'); poseRepas(k, s, { non: 0 }); dessine(); },
   pasmange: (v) => { const [k, s] = v.split('|'); poseRepas(k, s, { ok: 0 }); dessine(); },
   rattrape: (v) => { const [s, id] = v.split('|'); poseRepas(auj(), s, { p: id }); va('plat', { k: auj(), s }); },
   ret: (v) => { const [k, d] = v.split('|'); modif('j-' + k, (o) => { o.m = o.m || {}; o.ret = Math.min(1420, Math.max(900, retour(k) + +d)); }); dessine(); },
-  cmd: (v) => { const [k, s = 'din'] = v.split('|'); poseRepas(k, s, { p: 'cmd' }); V = { v: 'jour', ...(k === auj() ? {} : { k }) }; dessine(); }, sansCmd: (k) => { poseRepas(k, 'din', { p: '' }); dessine(); },
+  cmd: (v) => { const [k, s = 'din'] = v.split('|'); poseRepas(k, s, { p: 'cmd', non: 0 }); V = { v: 'jour', ...(k === auj() ? {} : { k }) }; dessine(); }, sansCmd: (k) => { poseRepas(k, 'din', { p: '' }); dessine(); },
   flemme: (v) => { const [k, s, t] = v.split('|'); va('flemme', { k, s, tout: !!t, i: 0 }); }, suivant: () => { V.i = (V.i || 0) + 1; dessine(); },
   prends: (id) => { poseRepas(V.k, V.s, { p: id }); V = { v: 'plat', k: V.k, s: V.s }; dessine(); scrollTo(0, 0); },
   choisis: (v) => { const [k, s, id] = v.split('|'); poseRepas(k, s, { p: id }); if (V.v === 'plat') V.f = []; dessine(); },
   st: (v) => { const [id, s] = v.split('|'); st(id, s); if (V.v === 'jour') return dessine(); V = { v: 'plats', g: s === 'aime' ? 'aime' : s }; dessine(); },
-  cesoir: (id) => { const p = plat(id), s = momentDe(p), k = s === 'pd' ? plusJ(auj(), 1) : auj(); poseRepas(k, s, { p: id, ok: 0 }); note(s === 'pd' ? 'Prévu demain matin' : "Prévu aujourd'hui"); V = { v: 'jour' }; pile.length = 0; dessine(); },
+  cesoir: (id) => { const p = plat(id), s = momentDe(p), k = s === 'pd' ? plusJ(auj(), 1) : auj(); poseRepas(k, s, { p: id, ok: 0, non: 0 }); note(s === 'pd' ? 'Prévu demain matin' : "Prévu aujourd'hui"); V = { v: 'jour' }; pile.length = 0; dessine(); },
   goute: (id) => { const p = plat(id), s = momentDe(p); let k = plusJ(auj(), 1); if (s === 'din') while (tard(k)) k = plusJ(k, 1); poseRepas(k, s, { p: id }); modif('reglages', (o) => { o.st = { ...(o.st || {}), [id]: 'essai' }; o.essai = { k, s }; }); note('Prévu ' + nomJ(k).toLowerCase() + ' ' + dateC(k)); dessine(); },
   pasgoute: (id) => { const e = R().essai; if (e && J(e.k).m[e.s]?.p === id && !J(e.k).m[e.s].ok) poseRepas(e.k, e.s, { p: '' }); st(id, 'gouter'); dessine(); },
   rap: (k) => { modif('reglages', (o) => { o.rap = { ...(o.rap || {}), [k]: !rap(k) }; }); dessine(); },

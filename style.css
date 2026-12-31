@@ -83,6 +83,7 @@ details { color: var(--fonte); font-size: 15px; } summary { min-height: 44px; cu
   main > .haut img { position: absolute; inset: 0; } .tete .rond:first-child + h1 { font-size: 54px; }
   .plat .et { left: 24px; bottom: 24px; padding: 14px 28px; min-width: 0; } .plat .et h2 { font-size: 56px; line-height: 1.15; } .plat .et p { font-size: 19px; } .haut .rond { left: 24px; }
   main > .boutons, main > .boutons.bas { grid-row: 7 / 9; align-self: end; flex-direction: column; margin: 0; } main > .boutons .b { flex: none !important; width: 100%; } main > .boutons .fort { order: -1; } main > .b { grid-row: 7 / 9; align-self: end; width: 100%; }
+  .o-jour:not(.o-soir) main > .boutons:has(.b:nth-child(3)), .o-plat main > .boutons:has(.b:nth-child(3)) { flex-flow: row wrap; } .o-jour:not(.o-soir) main > .boutons:has(.b:nth-child(3)) .b:not(.fort), .o-plat main > .boutons:has(.b:nth-child(3)) .b:not(.fort) { width: calc(50% - 5px); }
   .choisis { grid-row: 6; align-self: end; margin: 12px 0 20px; }
   main > .duo { grid-column: 2; grid-row: 8; margin-top: 20px; align-items: center; } main > .duo ~ .duo { grid-column: 3; } .duo { gap: 14px 20px; } .repas { gap: 16px; } .repas img { width: 84px; height: 84px; } .repas h3, .mini h3 { font-size: 26px; } .repas p, .mini p { font-size: 18px; }
   main:not(:has(> .duo ~ .duo)) > .duo { grid-column: 2 / 4; grid-template-columns: repeat(2, 300px); }
