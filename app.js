@@ -127,6 +127,8 @@ addEventListener('resize', taille); taille();
 let V = { v: 'jour' }; const pile = [];
 const va = (v, o = {}) => { pile.push(V); if (pile.length > 30) pile.shift(); V = { v, ...o }; dessine(); scrollTo(0, 0); };
 const retourne = () => { V = pile.pop() || { v: 'jour' }; dessine(); scrollTo(0, 0); };
+// Sur ordi, le menu dit déjà le nom de la page
+const titreP = (t) => ordi() ? '' : `<h1>${t}</h1>`;
 const nav = (on) => `<nav aria-label="Pages">${[['jour', 'Jour'], ['seance', 'Séance'], ...(ordi() ? [['plats', 'Plats']] : []), ['semaine', 'Semaine'], ['courses', 'Courses'], ['photos', 'Photos']].map(([v, t]) => `<button data-a="nav" data-v="${v}" ${v === on ? 'aria-current="page"' : ''}>${t}</button>`).join('')}${ordi() ? rond('heure', 'va', 'Mes heures', 'heures') : ''}</nav>`;
 const deuxH = (k) => ordi() ? `<p>${dateC(k)}</p>` : rond('coeur', 'va', 'Mes plats', 'plats') + rond('heure', 'va', 'Mes heures', 'heures');
 // Un repas compte à partir de l'inscription : le premier jour, seulement si son heure n'était pas déjà passée
@@ -180,7 +182,7 @@ P.flemme = () => {
 };
 P.plats = () => {
   const g = V.g || 'aime', l = tous().filter((p) => g === 'gouter' ? ['gouter', 'essai', 'avis'].includes(statut(p)) : statut(p) === g).sort((a, b) => (b.f || 0) - (a.f || 0));
-  return ['jour', `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1>Mes plats</h1></div><div class="onglets">${[['aime', "J'aime"], ['gouter', 'À goûter'], ['jamais', 'Jamais']].map(([v, t]) => `<button data-a="onglet" data-v="${v}" aria-pressed="${v === g}">${t}</button>`).join('')}</div><div class="grille">${g === 'jamais' ? '<div class="vide"><h3>Saumon</h3></div>' : ''}${l.map((p) => `<button class="tuile" data-a="${g === 'gouter' ? 'gout' : 'voir'}" data-v="${p.id}">${im(p)}${g === 'gouter' && statut(p) !== 'gouter' ? '<span class="tag">Prévu</span>' : p.f ? '<span class="tag">Fer</span>' : ''}<h3>${esc(p.n)}</h3></button>`).join('')}</div>${g === 'aime' ? bt('Ajouter un plat', 'ajout', '', 'fort') : ''}`];
+  return ['jour', `${ordi() ? '' : `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1>Mes plats</h1></div>`}<div class="onglets">${[['aime', "J'aime"], ['gouter', 'À goûter'], ['jamais', 'Jamais']].map(([v, t]) => `<button data-a="onglet" data-v="${v}" aria-pressed="${v === g}">${t}</button>`).join('')}</div><div class="grille">${g === 'jamais' ? '<div class="vide"><h3>Saumon</h3></div>' : ''}${l.map((p) => `<button class="tuile" data-a="${g === 'gouter' ? 'gout' : 'voir'}" data-v="${p.id}">${im(p)}${g === 'gouter' && statut(p) !== 'gouter' ? '<span class="tag">Prévu</span>' : p.f ? '<span class="tag">Fer</span>' : ''}<h3>${esc(p.n)}</h3></button>`).join('')}</div>${g === 'aime' ? bt('Ajouter un plat', 'ajout', '', 'fort') : ''}`];
 };
 P.gout = () => {
   const p = plat(V.id), s = statut(p), autre = tous().find((x) => x.id !== p.id && ['essai', 'avis'].includes(statut(x)));
@@ -400,7 +402,7 @@ function liste() {
 }
 P.courses = () => {
   const { l, bud, tot, pris } = liste(), r = bud?.r;
-  return ['courses', `<h1>Courses</h1><div class="duree"><p class="geant">${tot.toFixed(2).replace('.', ',')}</p><p class="unite">euros</p></div>${bud ? `<div class="barre" role="img" aria-label="Ce qu'il reste du budget courses"><i style="width:${Math.max(0, Math.min(100, r / (bud.sur || 1) * 100))}%"></i></div><p>${r >= 0 ? 'Il te reste ' + eur(r) + ' sur ' + eur(bud.sur) : 'Tu as dépassé de ' + eur(-r)}</p>` : ''}<p class="petit">Prix estimés, pour 3 jours</p><div class="achats">${l.length ? l.map((x) => `<button class="achat" data-a="coche" data-v="${esc(x.g)}" aria-pressed="${x.x}">${ING[x.g] ? `<img src="img/i-${x.g}.jpg" alt="">` : `<img src="${ASSIETTE}" alt="">`}<div><h3>${esc(x.n)}</h3><p>${esc([...new Set(x.pl.map((p) => p.n))].slice(0, 2).join(', '))}</p></div>${x.p ? `<span>${x.ac ? '~' : ''}${eur(x.p)}</span>` : ''}<span class="c">${trait(IC.ok, 20, 3.4)}</span></button>`).join('') : '<div class="vide"><h2>Tu as tout</h2></div>'}</div>${l.length ? `<div class="boutons">${pris.length < l.length ? bt('Tout cocher', 'toutcoche') : ''}${bt("J'ai fini", 'payer', '', 'fort', pris.length ? '' : 'disabled')}</div>` : ''}`];
+  return ['courses', `${titreP('Courses')}<div class="duree"><p class="geant">${tot.toFixed(2).replace('.', ',')}</p><p class="unite">euros</p></div><div class="infos">${bud ? `<div class="barre" role="img" aria-label="Ce qu'il reste du budget courses"><i style="width:${Math.max(0, Math.min(100, r / (bud.sur || 1) * 100))}%"></i></div><p>${r >= 0 ? 'Il te reste ' + eur(r) + ' sur ' + eur(bud.sur) : 'Tu as dépassé de ' + eur(-r)}</p>` : ''}<p class="petit">Prix estimés, pour 3 jours</p></div><div class="achats">${l.length ? l.map((x) => `<button class="achat" data-a="coche" data-v="${esc(x.g)}" aria-pressed="${x.x}">${ING[x.g] ? `<img src="img/i-${x.g}.jpg" alt="">` : `<img src="${ASSIETTE}" alt="">`}<div><h3>${esc(x.n)}</h3><p>${esc([...new Set(x.pl.map((p) => p.n))].slice(0, 2).join(', '))}</p></div>${x.p ? `<span>${x.ac ? '~' : ''}${eur(x.p)}</span>` : ''}<span class="c">${trait(IC.ok, 20, 3.4)}</span></button>`).join('') : '<div class="vide"><h2>Tu as tout</h2></div>'}</div>${l.length ? `<div class="boutons">${pris.length < l.length ? bt('Tout cocher', 'toutcoche') : ''}${bt("J'ai fini", 'payer', '', 'fort', pris.length ? '' : 'disabled')}</div>` : ''}`];
 };
 
 /* photos */
@@ -412,8 +414,10 @@ const dateP = (k) => dateC(k) + (k.slice(0, 4) === auj().slice(0, 4) ? '' : ' ' 
 // Toutes les photos, la plus récente d'abord
 P.photos = () => {
   const l = photos(), a = l[0], z = l[l.length - 1];
-  if (!l.length) return ['photos', `<h1>Photos</h1><p>Une photo toutes les 2 semaines, pour voir ton évolution.</p>${sil()}${bt('Prendre ma première photo', 'va', 'prendre', 'fort bphoto" style="flex:none')}`];
-  return ['photos', `<h1>Photos</h1><div class="duree"><p class="geant">${l.length}</p><p class="unite">photo${l.length > 1 ? 's' : ''}<br><span class="dep">depuis le ${dateP(a.d)}</span></p></div><p class="petit">Prochaine photo le ${dateC(plusJ(z.d, 14))}</p><div class="galerie">${[...l].reverse().map((p) => `<button data-a="ouvrePhoto" data-v="${p.k}">${vueP(p)}<span><b>${dateP(p.d)}</b>${ageP(p, a)}</span></button>`).join('')}</div><div class="boutons">${l.length > 1 ? bt('Comparer', 'compare', '', 'bphoto', 'style="flex:0 0 116px"') : ''}${bt('Prendre ma photo', 'va', 'prendre', 'fort bphoto')}</div>`, 1];
+  if (!l.length) return ['photos', `${ordi() ? '<h1>Une photo toutes les 2 semaines</h1><p>Pour voir ton évolution</p>' : '<h1>Photos</h1><p>Une photo toutes les 2 semaines, pour voir ton évolution.</p>'}${sil()}${bt('Prendre ma première photo', 'va', 'prendre', 'fort bphoto" style="flex:none')}`];
+  // Sur ordi, la dernière rangée se complète avec les prochaines dates
+  const col = l.length < 3 ? 3 : 4, venir = ordi() ? [...Array((col - l.length % col) % col)].map((_, i) => `<div class="venir">${sil()}<span><b>${dateP(plusJ(z.d, 14 * (i + 1)))}</b>${i ? 'Ensuite' : 'Prochaine photo'}</span></div>`).join('') : '';
+  return ['photos', `${titreP('Photos')}<div class="duree"><p class="geant">${l.length}</p><p class="unite">photo${l.length > 1 ? 's' : ''}<br><span class="dep">depuis le ${dateP(a.d)}</span></p></div>${venir ? '' : `<p class="petit">Prochaine photo le ${dateC(plusJ(z.d, 14))}</p>`}<div class="galerie${col < 4 ? ' peu' : ''}">${[...l].reverse().map((p) => `<button data-a="ouvrePhoto" data-v="${p.k}">${vueP(p)}<span><b>${dateP(p.d)}</b>${ageP(p, a)}</span></button>`).join('')}${venir}</div><div class="boutons">${l.length > 1 ? bt('Comparer', 'compare', '', 'bphoto', 'style="flex:0 0 116px"') : ''}${bt('Prendre ma photo', 'va', 'prendre', 'fort bphoto')}</div>`, 1];
 };
 // Une photo en grand, entière. On passe de l'une à l'autre avec les flèches ou en glissant
 P.laphoto = () => {
