@@ -12,7 +12,7 @@ Object.assign(EXOS, {
 });
 for (const id of ['presse', 'legcurl', 'tirage', 'rame', 'poitrine', 'epaulem', 'curlp', 'tricepsp']) PALIERS[id] = [12, 10, 10, 15, 1];
 PALIERS.molletm = [15, 15, 15, 20, 1];
-// [poids de départ, pas] en kg, volontairement léger
+// [poids de départ, pas] en kg, volontairement léger. Valeurs estimées, à confirmer
 const KGM = { presse: [30, 5], legcurl: [15, 5], tirage: [20, 5], rame: [20, 5], poitrine: [10, 5], epaulem: [5, 5], curlp: [5, 2.5], tricepsp: [10, 2.5], molletm: [20, 5] };
 const MACHINES = [
   ['Cuisses et dos', ['presse', 'tirage', 'poitrine', 'molletm', 'deadbug'], 'inverse'],

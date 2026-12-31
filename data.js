@@ -1,12 +1,12 @@
-// Ingrédients : prix estimé d'un paquet (€) et nombre de jours avant d'en racheter
+// Ingrédients : prix d'un paquet (€), nombre de jours avant d'en racheter, 1 si le prix reste à confirmer. Prix relevés chez Carrefour entre mai 2026 et janvier 2027
 const ING = {
-  riz: ['Riz', 2.2, 30], pates: ['Pâtes', 1.2, 30], poulet: ['Poulet', 6.5, 3], oeufs: ['Œufs', 3.6, 10], sauce: ['Sauce tomate', 1.5, 14],
-  tomates: ['Tomates', 2.9, 6], oignons: ['Oignons', 1.6, 20], frites: ['Frites surgelées', 2.8, 20], pain: ['Pain', 1.3, 3], lait: ['Lait', 1.3, 8],
-  choco: ['Lait chocolaté', 2.6, 14], yaourts: ['Yaourts', 2.75, 8], jus: ["Jus d'orange", 2.4, 7], plantain: ['Bananes plantains', 2, 5],
-  poisson: ['Poisson', 6, 2], pois: ['Petits pois', 1.8, 30], carottes: ['Carottes', 1.2, 12], lentilles: ['Lentilles en boîte', 1.2, 14],
-  rouges: ['Haricots rouges', 1.1, 14], hache: ['Bœuf haché', 5, 3], steak: ['Steak', 5.5, 3], chiches: ['Pois chiches', 1.1, 14], epinards: ['Épinards surgelés', 2.3, 30],
-  brocolis: ['Brocolis surgelés', 2.2, 30], semoule: ['Semoule', 1.5, 45], legumes: ['Courgettes et poivrons', 3.5, 6], houmous: ['Houmous', 2, 6],
-  thon: ['Thon en boîte', 1.8, 14], salade: ['Salade', 1.3, 4], bananes: ['Bananes', 1.8, 5], flocons: ["Flocons d'avoine", 1.9, 40], farine: ['Farine', 1.1, 90], miel: ['Miel', 3.5, 90]
+  riz: ['Riz', 2.69, 30], pates: ['Pâtes', 0.85, 30], poulet: ['Poulet', 9.9, 3], oeufs: ['Œufs', 3.59, 10], sauce: ['Sauce tomate', 1.64, 14],
+  tomates: ['Tomates', 2.89, 6], oignons: ['Oignons', 1, 20], frites: ['Frites surgelées', 3.09, 20], pain: ['Pain', 1.09, 3], lait: ['Lait', 1.13, 8],
+  choco: ['Lait chocolaté', 3.3, 14], yaourts: ['Yaourts', 0.65, 8], jus: ["Jus d'orange", 2.91, 7], plantain: ['Bananes plantains', 2, 5, 1],
+  poisson: ['Poisson', 8.99, 2], pois: ['Petits pois', 1.39, 30], carottes: ['Carottes', 1.29, 12], lentilles: ['Lentilles en boîte', 1.15, 14],
+  rouges: ['Haricots rouges', 1.09, 14], hache: ['Bœuf haché', 7.49, 3], steak: ['Steak', 6.49, 3], chiches: ['Pois chiches', 1.39, 14], epinards: ['Épinards surgelés', 1.39, 30],
+  brocolis: ['Brocolis surgelés', 2.2, 30, 1], semoule: ['Semoule', 2.13, 45], legumes: ['Courgettes et poivrons', 3.44, 6], houmous: ['Houmous', 2.17, 6],
+  thon: ['Thon en boîte', 1.19, 14], salade: ['Salade', 1.29, 4], bananes: ['Bananes', 0.99, 5], flocons: ["Flocons d'avoine", 1.55, 40], farine: ['Farine', 0.69, 90], miel: ['Miel', 2.76, 90]
 };
 // s : p petit déj, r déjeuner ou dîner, g à grignoter. t : statut de départ. f : riche en fer
 const PLATS = [
