@@ -1,5 +1,5 @@
 // Garde les fichiers de l'app pour qu'elle s'ouvre sans réseau. Internet d'abord. Les données ne passent jamais par ici.
-const C = 'pdm-3', F = ['./', 'style.css', 'data.js', 'corps.js', 'programme.js', 'machines.js', 'son.js', 'config.js', 'base.js', 'app.js', 'vendor/supabase.js', 'vendor/anton.woff2', 'vendor/inter-tight.woff2', 'icone/icone-192.png', 'manifest.webmanifest'];
+const C = 'pdm-4', F = ['./', 'style.css', 'data.js', 'corps.js', 'programme.js', 'machines.js', 'son.js', 'voix.js', 'config.js', 'base.js', 'app.js', 'vendor/supabase.js', 'vendor/anton.woff2', 'vendor/inter-tight.woff2', 'icone/icone-192.png', 'manifest.webmanifest'];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(C).then((c) => c.addAll(F))); });
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((l) => Promise.all(l.filter((k) => k.startsWith('pdm-') && k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {

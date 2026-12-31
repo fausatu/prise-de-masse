@@ -80,7 +80,7 @@ const VOIX = (() => {
       try {
         const l = s.getVoices(), v = l.filter((x) => /^fr/i.test(x.lang)).sort((a, b) => note(b) - note(a))[0]; if (l.length && !v) return;
         const u = new SpeechSynthesisUtterance(t); if (v) u.voice = v; u.lang = v ? v.lang : 'fr-FR'; u.rate = 1.05;
-        u.onstart = () => RYTHME.baisse(true); u.onend = u.onerror = rend; clearTimeout(fin); fin = setTimeout(rend, 5000); s.speak(u);
+        u.onstart = () => RYTHME.baisse(true); u.onend = u.onerror = rend; clearTimeout(fin); fin = setTimeout(rend, 3000 + t.length * 90); if (s.speaking || s.pending) s.cancel(); s.speak(u);
       } catch {}
     },
     coupe() { try { if (s.speaking || s.pending) { s.cancel(); rend(); } } catch {} }

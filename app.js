@@ -170,9 +170,10 @@ P.gout = () => {
 };
 P.heures = () => {
   const r = R(), l = [['pd', 'Petit déj', r.pd], ['pdt', 'Petit déj, retour tard', petitDej(1)], ['dej', 'Déjeuner', r.dej]];
-  return ['jour', `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1>Mes heures</h1></div>${l.map(([k, t, h]) => `<div class="reg"><div><h3>${t}</h3><p>${hm(h)}</p></div>${rond('moins', 'heure', t + ', 15 minutes plus tôt', k + '|-15')}${rond('plus', 'heure', t + ', 15 minutes plus tard', k + '|15')}</div>`).join('')}<div class="reg"><div><h3>Séances</h3><p><b>${r.n}</b> par semaine</p></div>${rond('moins', 'nb', 'Une séance de moins', -1)}${rond('plus', 'nb', 'Une séance de plus', 1)}</div><div class="outils">${bt('Rappels', 'va', 'rappels')}${bt('Refaire les questions du début', 'debut')}${bt('Me déconnecter', 'sortir')}</div><details><summary>Crédits photos</summary>Unsplash. Trois images créées avec l'IA de Canva. Wikimedia Commons, images recadrées. CC BY 2.0 : Shixart1985, jeffreyw. CC BY-SA 2.0 : FitTasteTic. CC BY-SA 3.0 : Eleassar, Michael J. Bennett, Schwäbin, Jonathunder. CC BY 4.0 : Missvain, Gordana Adzieva. CC BY-SA 4.0 : Стефанија Видовски, Тиверополник, S.C.J.Perera. CC BY 2.0 : Krista, Josefine Stenudd. CC BY-SA 2.5 : Carstor, Rainer Zenz. CC BY-SA 3.0 : Tiia Monto, Jina Lee. CC BY-SA 4.0 : Silar, Filo gèn'. CC0 : stevepb. Et aussi Shisma, E4024, Dira0101, Mutney, Faisal Ahammad, Federica Diliberto, Aboukam, Krzysztof Golik, Monali.mishra, AilinParsa, Bukky658, TrainSimFan, Edithobayaa1, Kalamuh 045, MagdaBarascu, Acabashi, ABDERRAHMANE benamer, Arnaud 25, pita pita granada, Horacio Cambeiro, Calliopejen1.</details>`];
+  return ['jour', `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1>Mes heures</h1></div>${l.map(([k, t, h]) => `<div class="reg"><div><h3>${t}</h3><p>${hm(h)}</p></div>${rond('moins', 'heure', t + ', 15 minutes plus tôt', k + '|-15')}${rond('plus', 'heure', t + ', 15 minutes plus tard', k + '|15')}</div>`).join('')}<div class="reg"><div><h3>Séances</h3><p><b>${r.n}</b> par semaine</p></div>${rond('moins', 'nb', 'Une séance de moins', -1)}${rond('plus', 'nb', 'Une séance de plus', 1)}</div><div class="outils">${bt('Musique et voix', 'va', 'son')}${bt('Rappels', 'va', 'rappels')}${bt('Refaire les questions du début', 'debut')}${bt('Me déconnecter', 'sortir')}</div><details><summary>Crédits photos</summary>Unsplash. Trois images créées avec l'IA de Canva. Wikimedia Commons, images recadrées. CC BY 2.0 : Shixart1985, jeffreyw. CC BY-SA 2.0 : FitTasteTic. CC BY-SA 3.0 : Eleassar, Michael J. Bennett, Schwäbin, Jonathunder. CC BY 4.0 : Missvain, Gordana Adzieva. CC BY-SA 4.0 : Стефанија Видовски, Тиверополник, S.C.J.Perera. CC BY 2.0 : Krista, Josefine Stenudd. CC BY-SA 2.5 : Carstor, Rainer Zenz. CC BY-SA 3.0 : Tiia Monto, Jina Lee. CC BY-SA 4.0 : Silar, Filo gèn'. CC0 : stevepb. Et aussi Shisma, E4024, Dira0101, Mutney, Faisal Ahammad, Federica Diliberto, Aboukam, Krzysztof Golik, Monali.mishra, AilinParsa, Bukky658, TrainSimFan, Edithobayaa1, Kalamuh 045, MagdaBarascu, Acabashi, ABDERRAHMANE benamer, Arnaud 25, pita pita granada, Horacio Cambeiro, Calliopejen1.</details>`];
 };
 
+P.son = () => ['jour', `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1>Musique et voix</h1></div><div class="raps">${[['musique', 'Musique', musique(), musique() ? 'Afro et club, au hasard' : 'Tu mets la tienne'], ['voix', 'Voix', voix(), "Elle te guide et t'encourage"]].map(([a, t, on, p]) => `<button class="reg" role="switch" aria-checked="${on}" data-a="${a}"><div><h3>${t}</h3><p>${p}</p></div><span class="inter"></span></button>`).join('')}</div>`];
 /* rappels : l'app calcule les 3 prochaines semaines, le serveur les envoie même quand elle est fermée */
 const RAP = [['pd', 'Petit déj'], ['dej', 'Déjeuner'], ['grig', 'Je grignote'], ['seance', 'Séance'], ['din', 'Dîner'], ['photo', 'Ma photo'], ['relance', 'Me relancer']];
 const rap = (k) => (R().rap || {})[k] !== false;
@@ -207,36 +208,56 @@ navigator.serviceWorker?.addEventListener('message', (e) => e.data?.lien && ouvr
 /* séance en cours */
 let S = null, anim = 0, son = null, veille = null;
 const bip = (f = 880) => { try { const o = son.createOscillator(), g = son.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.25, son.currentTime); g.gain.exponentialRampToValueAtTime(0.001, son.currentTime + 0.5); o.connect(g).connect(son.destination); o.start(); o.stop(son.currentTime + 0.5); } catch {} };
-// Son choisi pour les séances : un rythme fabriqué par l'app, ou « moi » pour garder sa propre musique
-const SONS = [['afro', 'Afro'], ['club', 'Club'], ['moi', 'Ma musique']], sonDe = () => R().son || 'afro';
+// Réglages : musique (afro ou club, au hasard à chaque séance) et voix, séparées. Musique coupée : on garde celle du téléphone
+const musique = () => { const r = R(); return r.musique ?? r.son !== 'moi'; }, voix = () => R().voix !== false;
+const sonDe = () => musique() ? S?.style || 'afro' : 'moi', auHasard = () => Math.random() < 0.5 ? 'afro' : 'club';
 let essaiSon = 0, reposSon = 0;
 const dortSon = () => { clearTimeout(reposSon); reposSon = setTimeout(() => { try { son?.suspend(); } catch {} }, 1000); };
 const ouvreSon = () => { clearTimeout(reposSon); RYTHME.mode(sonDe()); try { son = son || new (window.AudioContext || window.webkitAudioContext)(); son.resume(); } catch {} };
-// La voix parle de temps en temps : au départ, après une série sur trois, avant la toute dernière et à la fin
-const MOTS = ['Continue comme ça', 'Bien joué', 'Tu gères', 'Beau travail', 'Encore un effort', 'Allez, on lâche rien'];
-let mot = Math.floor(Math.random() * MOTS.length);
-const encourage = () => {
-  if (!S) return VOIX.coupe(); if (S.muet || sonDe() === 'moi') return VOIX.coupe(); const ou = S.v === 'fin' ? 'fin' : S.k != null ? S.g[0][0] : S.faites; if (S.dit === ou) return; S.dit = ou;
-  if (S.v === 'fin') VOIX.dis('Séance finie, bravo'); else if (S.k != null) VOIX.dis(S.g !== CHAUFFE ? "On s'étire, respire" : "On s'échauffe"); else if (!S.faites) VOIX.dis("C'est parti"); else if (S.i === S.l.length - 1 && S.n === series() - 1) VOIX.dis('Dernière série, donne tout'); else if (S.faites % 3 === 0) VOIX.dis(MOTS[mot++ % MOTS.length]);
+// La voix : au début d'un exercice le nom et la consigne, puis seulement le nom aux séries suivantes. Un peu après, ce qui vient ensuite
+let mot = Math.floor(Math.random() * MOTS.length), annonce = 0;
+const ditExo = () => {
+  const [id, e] = S.l[S.i], der = !suivantDe(); S.vus = S.vus || {}; clearTimeout(annonce);
+  const neuf = !S.vus[id]; S.vus[id] = 1;
+  VOIX.dis([neuf ? consigne(id, e) : e[0] + '.', der ? DERNIERE : ''].join(' ').trim());
+  const x = suivantDe(); if (!x || x[0] === id) return;
+  annonce = setTimeout(() => { if (S && V.v === 'seance' && voix() && S.v !== 'repos') VOIX.dis(ensuite(x, e)); }, neuf ? 14000 : 7000);
 };
-const rythme = () => { encourage(); clearTimeout(essaiSon); RYTHME.regle(son, S && V.v === 'seance' && S.v !== 'fin' && !S.muet ? { style: sonDe(), niv: S.v === 'repos' || S.v === 'pause' || S.k != null && S.g !== CHAUFFE ? 0 : S.n + 1 >= series() ? 2 : 1, exo: S.i, fin: S.v === 'repos' ? S.fin : 0 } : null); if (!S || S.v === 'fin') dortSon(); };
-const seanceVue = () => { const k = auj(); if (V.j != null) return V.j; if (V.k && !faite(V.k)) return seance(V.k) ?? 0; for (let i = 0; i < 8; i++) { const d = plusJ(k, i); if (seance(d) != null && !faite(d)) return seance(d); } return 0; };
+const encourage = () => {
+  if (!S || V.v !== 'seance' || !voix()) { clearTimeout(annonce); if (S) S.dit = ''; return VOIX.coupe(); }
+  const ou = S.v === 'fin' ? 'fin' : S.k != null ? 'k' + S.k + S.g[S.k][0] : S.v === 'repos' ? 'r' + S.faites : `e${S.i}-${S.n}`; if (S.dit === ou) return; S.dit = ou; clearTimeout(annonce);
+  if (S.v === 'fin') VOIX.dis(FINIE);
+  else if (S.k != null) { const [id, , zone] = S.g[S.k], deja = S.k && S.g[S.k - 1][0] === id; VOIX.dis(S.g === CHAUFFE ? DIT[id] : (S.k ? '' : ETIREMENTS + ' ') + (deja ? zone + '.' : DIT[id])); }
+  else if (S.v === 'repos') { if (S.faites % 3 === 0) VOIX.dis(MOTS[mot++ % MOTS.length]); else VOIX.coupe(); }
+  else ditExo();
+};
+const rythme = () => { encourage(); clearTimeout(essaiSon); RYTHME.regle(son, S && V.v === 'seance' && S.v !== 'fin' && musique() ? { style: sonDe(), niv: S.v === 'repos' || S.v === 'pause' || S.k != null && S.g !== CHAUFFE ? 0 : S.n + 1 >= series() ? 2 : 1, exo: S.i, fin: S.v === 'repos' ? S.fin : 0 } : null); if (!S || S.v === 'fin') dortSon(); };
+const seanceVue = () => { const k = auj(); if (V.k && !faite(V.k)) return seance(V.k) ?? 0; for (let i = 0; i < 8; i++) { const d = plusJ(k, i); if (seance(d) != null && !faite(d)) return seance(d); } return 0; };
 P.seance = () => {
   if (S) return S.v === 'fin' ? P.fin() : S.k != null ? P.etire() : P.exo();
-  const j = seanceVue(), l = exosPour(j, R());
-  return ['seance', `<h1>${programme(R())[j][0]}</h1>${R().n > 1 ? `<div class="onglets">${programme(R()).slice(0, Math.max(R().n, j + 1)).map(([t], i) => `<button data-a="type" data-v="${i}" aria-label="Séance ${i + 1}, ${t}" aria-pressed="${i === j}">${i + 1}</button>`).join('')}</div>` : ''}<div class="onglets sons" role="group" aria-label="Musique">${SONS.map(([v, t]) => `<button data-a="son" data-v="${v}" aria-pressed="${v === sonDe()}">${t}</button>`).join('')}</div><div class="corps">${peint(l.flatMap((x) => x[1][5]))}</div><div class="exos"><div class="tours"><h3>Échauffement</h3></div><div><h3>Jumping jacks</h3><p>1 minute</p></div><div class="tours"><h3>${enTours(R()) ? series() + ' tours' : 'Exos'}</h3></div>${l.map(([, e]) => `<div><h3>${e[0]}</h3><p>${enTours(R()) ? '' : series() + ' séries de '}${e[2]}${e[3] === 'secondes' ? enTours(R()) ? ' secondes' : ' s' : e[3] === 'par jambe' ? ' par jambe' : enTours(R()) ? ' fois' : ''}</p></div>`).join('')}<div class="tours"><h3>Étirements</h3></div>${etireDe(j).filter((x, i, l) => !i || x[0] !== l[i - 1][0]).map((x) => `<div><h3>${x[1]}</h3><p>${x[3]} ${x[0] === 'etcuisse' ? 's par jambe' : 'secondes'}</p></div>`).join('')}</div><div class="boutons bas depart">${bt('Je commence, ' + duree(j) + ' minutes', 'go', j, 'fort')}</div>`];
+  const j = seanceVue(), l = exosPour(j, R()), et = etireDe(j).filter((x, i, t) => !i || x[0] !== t[i - 1][0]), [c] = CHAUFFE;
+  return ['seance', `<div class="seance"><h1>${programme(R())[j][0]}</h1><div class="gros"><p class="geant">${duree(j)}</p><p class="unite">minutes</p><p class="geant">${series()}</p><p class="unite">séries</p></div><div class="cartes"><div class="bande"><div><h3>Échauffement</h3><p>${c[1]}, 1 minute</p></div>${vignette(c[0])}</div><div class="tuiles">${l.map(([id, e]) => `<div>${vignette(id)}<b>${combien(e)}</b><h3>${e[0]}</h3></div>`).join('')}</div><h3 class="et">Étirements</h3><div class="etirs">${et.map((x) => `<div>${vignette(x[0])}<p>${x[1]}</p></div>`).join('')}</div></div>${bt('Je commence', 'go', j, 'fort')}</div>`];
 };
+const combien = (e) => e[3] === 'secondes' ? e[2] + ' s' : 'x' + e[2] + (e[3] === 'par jambe' ? ' <small>par jambe</small>' : '');
+const traits = (n, k) => `<span class="traits">${[...Array(n)].map((_, i) => `<i class="${i < k ? 'fait' : i === k ? 'la' : ''}"></i>`).join('')}</span>`;
+// Écran d'exercice sur téléphone : le chiffre, le personnage, un seul bouton
+const epure = (o) => `<div class="epure"><div class="barres">${o.barres}</div><div class="haut2">${o.recule}${o.stop}</div><h1 class="${o.long}">${o.nom}</h1><div class="gros">${o.fois ? '<p class="fois">x</p>' : ''}<p class="geant" id="nb">${o.nb}</p>${o.sec ? '<p class="fois">s</p>' : ''}<p class="unite">${o.unite}</p></div><div class="scene">${o.mot ? `<h3>${o.mot}</h3>` : ''}${o.z ? `<div class="corps">${peint(o.z)}</div>` : ''}<div class="fig" id="fig">${FIG_SVG}</div></div>${o.bas}</div>`;
 P.exo = () => {
   const [id, e] = S.l[S.i], sec = e[3] === 'secondes', kg = kgDe(id, R()), rs = Math.max(0, Math.ceil((S.fin - Date.now()) / 1000));
-  const page = `<div class="tete"><h2 style="flex:1">${e[0]}</h2>${sonDe() === 'moi' ? '' : rond('note', 'muet', 'Musique').replace('<button', `<button aria-pressed="${!S.muet}"`)}${rond('gauche', 'exo', 'Exercice précédent', -1)}${rond('droite', 'exo', 'Exercice suivant', 1)}</div><div class="compte"><div><p style="color:var(--abricot)">${e[1]}</p><p class="geant" id="nb">${S.v === 'pause' ? S.reste : S.v === 'pret' || S.v === 'tient' ? rs : e[2]}</p><p class="unite" style="font-size:26px">${S.v === 'pret' ? 'prépare-toi' : e[3]}</p></div><div class="corps">${peint(e[5])}</div></div><div class="fig" id="fig">${FIG_SVG}</div><p>${e[7]}</p><div class="series">${[...Array(S.t ? S.l.length : series())].map((_, i) => { const la = S.t ? S.i : S.n; return `<i class="${i < la ? 'fait' : i === la ? 'la' : ''}"></i>`; }).join('')}${S.t ? `<span>Tour ${S.n + 1} sur ${series()}</span>` : ''}</div>` +
-    `<div class="poids">${[1, 3, 4].includes(e[4]) ? `<h2>${String(kg).replace('.', ',')} kg</h2><p>${e[4] === 4 ? 'sur la machine' + ((R().kg || {})[id] == null ? ', à confirmer' : '') : 'dans ton sac'}</p>${rond('moins', 'kg', 'Moins lourd', id + '|-1')}${rond('plus', 'kg', 'Plus lourd', id + '|1')}` : e[4] === 2 ? `<h2>Élastique</h2><p>${id === 'fentecurl' ? 'Sous le pied avant' : 'Pieds écartés, plus dur'}</p>` : '<p>Sans poids</p>'}</div><div class="boutons">${bt('Arrêter', 'stop', '', '', 'style="flex:0 0 100px"')}${bt(sec ? { exo: 'Je démarre', pret: 'Annuler', tient: 'Pause', pause: 'Je reprends' }[S.v] || 'Je démarre' : 'Terminé', sec ? 'temps' : 'serie', '', 'fort')}</div>`;
+  const nb = S.v === 'pause' ? S.reste : S.v === 'pret' || S.v === 'tient' ? rs : e[2], long = e[0].length > 16 ? 'long' : '', recule = S.i || (S.t && S.n) ? rond('gauche', 'exo', 'Exercice précédent', -1) : '', la = S.t ? S.i : S.n, L = S.l.length;
+  const fort = bt(sec ? { exo: 'Je démarre', pret: 'Annuler', tient: 'Pause', pause: 'Je reprends' }[S.v] || 'Je démarre' : suivantDe() ? 'Suivant' : 'Terminé', sec ? 'temps' : 'serie', '', 'fort'), poids = [1, 3, 4].includes(e[4]), kilos = String(kg).replace('.', ',') + ' kg', confirme = e[4] === 4 && (R().kg || {})[id] == null, moins = rond('moins', 'kg', 'Moins lourd', id + '|-1'), plus = rond('plus', 'kg', 'Plus lourd', id + '|1');
+  const page = !ordi() ? epure({ barres: S.t ? [...Array(series())].map((_, n) => traits(L, S.i + (S.n - n) * L)).join('') : traits(series(), S.n), recule, stop: rond('non', 'stop', 'Arrêter'), nom: e[0], long, nb, sec: sec && S.v !== 'pret', fois: !sec, unite: S.v === 'pret' ? 'prépare-toi' : e[3] === 'par jambe' ? e[3] : '', z: e[5], bas: (poids ? `<div class="kg">${moins}<div><h2>${kilos}</h2>${confirme ? '<p>à confirmer</p>' : ''}</div>${plus}</div>` : '') + fort })
+    : `<div class="tete titre"><h2>${e[0]}</h2>${recule}</div><div class="compte"><div><p class="geant" id="nb">${nb}</p><p class="unite">${S.v === 'pret' ? 'prépare-toi' : e[3].replace('fois', 'répétitions')}</p></div><div class="corps">${peint(e[5])}</div></div><div class="fig" id="fig">${FIG_SVG}</div><p>${e[7]}</p><div class="series">${traits(S.t ? L : series(), la)}<span>Série ${S.n + 1} sur ${series()}</span></div>` +
+      `<div class="poids">${poids ? `<h2>${kilos}</h2><p>${e[4] === 4 ? confirme ? 'à confirmer' : 'sur la machine' : 'dans ton sac'}</p>${moins}${plus}` : e[4] === 2 ? `<div><h3>Élastique</h3><p>${id === 'fentecurl' ? 'Sous le pied avant' : 'Pieds écartés, plus dur'}</p></div>` : ''}</div><div class="boutons">${bt('Arrêter', 'stop')}${fort}</div>`;
   if (S.v !== 'repos') return ['seance', page, 1];
-  const [, x] = S.l[S.i], c = `<h1 style="font-size:58px">Souffle</h1><p class="t n">${rs}</p><h2>${x[0]}</h2><p>${S.t ? 'Tour' : 'Série'} ${S.n + 1} sur ${series()}, ${x[2]} ${x[3]}</p><div class="boutons" style="margin-top:18px">${bt('Je reprends', 'reprend', '', 'noir')}</div>`;
+  const [, x] = S.l[S.i], c = `<h1 style="font-size:58px">Souffle</h1><p class="t n">${rs}</p><h2>${x[0]}</h2><p>Série ${S.n + 1} sur ${series()}, ${combien(x)}</p><div class="boutons" style="margin-top:18px">${bt('Je reprends', 'reprend', '', 'noir')}</div>`;
   return ['seance', `<div class="repos"><div class="c dessus" aria-hidden="true">${c.replace('<button', '<button tabindex="-1"')}</div><div class="fond" id="fond"><div class="c">${c}</div></div>${''}</div><button id="reprendre" class="b noir" data-a="reprend" style="position:fixed;z-index:9;left:max(20px,calc(50% - 260px));right:max(20px,calc(50% - 260px));bottom:max(20px,env(safe-area-inset-bottom))">Je reprends</button>`];
 };
 P.etire = () => {
-  const [, nom, zone, sec, z, aide] = S.g[S.k], place = S.v === 'place', rs = Math.max(0, Math.ceil((S.fin - Date.now()) / 1000));
-  return ['seance', `<div class="tete"><h2 style="flex:1">${nom}</h2></div><div class="compte"><div><p style="color:var(--abricot)">${zone}</p><p class="geant" id="nb">${rs}</p><p class="unite" style="font-size:26px">${place ? 'prépare-toi' : 'secondes'}</p></div><div class="corps">${peint(z)}</div></div><div class="fig" id="fig">${FIG_SVG}</div><p>${aide}</p><div class="series">${S.g.map((_, i) => `<i class="${i < S.k ? 'fait' : i === S.k ? 'la' : ''}"></i>`).join('')}</div><div class="poids"><p>${place ? sec + ' secondes' : S.g !== CHAUFFE ? 'Respire' : 'Échauffement'}</p></div><div class="boutons">${bt(...S.g !== CHAUFFE ? ['Finir', 'finetire'] : ['Arrêter', 'stop'], '', '', 'style="flex:0 0 100px"')}${bt('Passer', 'passe', '', 'fort')}</div>`, 1];
+  const [id, nom, zone, , z, aide] = S.g[S.k], place = S.v === 'place', rs = Math.max(0, Math.ceil((S.fin - Date.now()) / 1000));
+  const sortir = S.g !== CHAUFFE ? ['Finir', 'finetire'] : ['Arrêter', 'stop'];
+  if (!ordi()) return ['seance', epure({ barres: traits(S.g.length, S.k), recule: '', stop: rond('non', sortir[1], sortir[0]), nom, long: nom.length > 16 ? 'long' : '', nb: rs, sec: !place, unite: place ? 'prépare-toi' : '', z: S.g !== CHAUFFE && z, mot: id === 'etcuisse' ? zone : '', bas: bt('Passer', 'passe', '', 'fort') }), 1];
+  return ['seance', `<div class="tete titre"><h2>${nom}</h2></div><div class="compte"><div><p class="geant" id="nb">${rs}</p><p class="unite">${place ? 'prépare-toi' : 'secondes'}</p></div><div class="corps">${peint(z)}</div></div><div class="fig" id="fig">${FIG_SVG}</div><p>${aide}</p><div class="series">${traits(S.g.length, S.k)}</div><div class="poids"><p>${id === 'etcuisse' ? zone : S.g !== CHAUFFE ? 'Respire' : 'Échauffement'}</p></div><div class="boutons">${bt(...sortir)}${bt('Passer', 'passe', '', 'fort')}</div>`, 1];
 };
 P.fin = () => ['seance', `<h1>Séance finie</h1><p class="geant" style="font-size:min(60vw,300px)">${S.faites}</p><h2 style="color:var(--abricot)">séries faites</h2><p>${programme(R())[S.j][0]}</p><div class="boutons bas">${['Trop dur', 'Bien', 'Facile'].map((t, i) => bt(t, 'avis', i, i === 1 ? 'fort' : '')).join('')}</div>`];
 // Passe à la série suivante. Faux quand la séance est finie
@@ -246,16 +267,16 @@ const avance = () => {
   else if (S.n + 1 < n) S.n++; else if (S.i + 1 < l) { S.i++; S.n = 0; } else return false;
   return true;
 };
+// L'exercice qui vient après, ou rien si c'est la toute dernière série
+const suivantDe = () => S.t ? S.l[S.i + 1] || (S.n + 1 < series() ? S.l[0] : null) : S.n + 1 < series() ? S.l[S.i] : S.l[S.i + 1] || null;
 const finit = () => { S.v = 'fin'; bip(990); try { veille?.release(); } catch {} dessine(); };
 // Échauffement ou étirement suivant. Après le dernier : premier exercice, ou fin de la séance
 const etire = (k) => { if (k >= S.g.length) { if (S.g !== CHAUFFE) return finit(); S.k = null; S.v = 'exo'; mk = 0; return dessine(); } S.k = k; S.v = 'place'; S.fin = Date.now() + PLACE * 1000; mk = 0; dessine(); };
 // Les séries sont enregistrées avant les étirements : les passer ne fait rien perdre
 const termine = () => { bip(990); const k = auj(); modif('j-' + k, (o) => { o.m = o.m || {}; o.s = { v: 2, j: S.j, nom: programme(R())[S.j][0], series: S.faites, a: Date.now() }; }); S.g = etireDe(S.j); etire(0); };
-// Flèches. En tours, on passe d'un exercice à l'autre sans perdre le tour en cours
-const bouge = (d) => {
-  if (!S.t) { S.i = (S.i + d + S.l.length) % S.l.length; S.n = 0; }
-  else if (d > 0) { if (!avance()) { if (S.faites) return termine(); S.i = S.n = 0; } }
-  else if (S.i) S.i--; else if (S.n) { S.n--; S.i = S.l.length - 1; }
+// Flèche de gauche : l'exercice d'avant, sans perdre la série en cours
+const recule = () => {
+  if (S.i) { S.i--; if (!S.t) S.n = 0; } else if (S.t && S.n) { S.n--; S.i = S.l.length - 1; }
   S.v = 'exo'; mk = 0; dessine();
 };
 const suiteSerie = () => {
@@ -263,15 +284,28 @@ const suiteSerie = () => {
   S.r = souffle(id, R(), S.t && !S.i); S.v = 'repos'; S.fin = Date.now() + S.r * 1000; dessine();
 };
 let mk = 0, av = 0; const calme = matchMedia('(prefers-reduced-motion: reduce)');
+// Place le personnage. q : de 0, début du mouvement, à 1, fin du mouvement
+function bougeFig(f, id, e, q) {
+  const [A, B] = MOUV[id] || [], o = id === 'jack' ? saute(q) : pose(A.map((v, i) => v + (B[i] - v) * q), e, id);
+  if (e[4] === 3) o.bm = 1;
+  f._l = f._l || [...f.querySelectorAll('[data-d],[data-t],[data-o],[data-w]')];
+  for (const n of f._l) { const d = n.dataset; if (d.d) n.setAttribute('d', o[d.d]); if (d.t) n.setAttribute('transform', o[d.t]); if (d.o) n.setAttribute('opacity', o[d.o]); if (d.w) n.setAttribute('stroke-width', o[d.w]); }
+}
+// Petites images de la page Séance : le personnage immobile, cadré au plus près
+const vignette = (id) => FIG_SVG.replace('<svg', `<svg data-vig="${id}"`);
+function cadre() {
+  const l = seanceVue(), exos = Object.fromEntries(exosPour(l, R()).map(([id, e]) => [id, e]));
+  app.querySelectorAll('[data-vig]').forEach((f) => {
+    const id = f.dataset.vig; bougeFig(f, id, exos[id] || [], id === 'jack' ? 0.75 : 0.15); f.querySelector(':scope > rect')?.remove();
+    const m = f.getScreenCTM()?.inverse(); if (!m) return; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const n of f.querySelectorAll('path,rect,circle,line')) { const c = n.getBoundingClientRect(); if (!c.width && !c.height || n.closest('[opacity="0"]')) continue; const a = new DOMPoint(c.left, c.top).matrixTransform(m), b = new DOMPoint(c.right, c.bottom).matrixTransform(m); x0 = Math.min(x0, a.x); y0 = Math.min(y0, a.y); x1 = Math.max(x1, b.x); y1 = Math.max(y1, b.y); }
+    if (x1 > x0) f.setAttribute('viewBox', [x0, y0, x1 - x0, y1 - y0].map((v) => v.toFixed(1)).join(' '));
+  });
+}
 function boucle(t) {
   anim = 0; if (!S || V.v !== 'seance' || S.v === 'fin') return;
   const dt = Math.min(100, t - av); av = t; if (!calme.matches) mk = (mk + dt / (S.k != null && S.g === CHAUFFE ? 1200 : 3000)) % 1;
-  const f = $('#fig svg'); if (f) {
-    const [id, e] = S.k != null ? [S.g[S.k][0], []] : S.l[S.i], q = calme.matches ? 1 : (1 - Math.cos(mk * 2 * Math.PI)) / 2, [A, B] = MOUV[id] || [], o = id === 'jack' ? saute(q) : pose(A.map((v, i) => v + (B[i] - v) * q), e, id);
-    if (e[4] === 3) o.bm = 1;
-    f._l = f._l || [...f.querySelectorAll('[data-d],[data-t],[data-o],[data-w]')];
-    for (const n of f._l) { const d = n.dataset; if (d.d) n.setAttribute('d', o[d.d]); if (d.t) n.setAttribute('transform', o[d.t]); if (d.o) n.setAttribute('opacity', o[d.o]); if (d.w) n.setAttribute('stroke-width', o[d.w]); }
-  }
+  const f = $('#fig svg'); if (f) { const [id, e] = S.k != null ? [S.g[S.k][0], []] : S.l[S.i]; bougeFig(f, id, e, calme.matches ? 1 : (1 - Math.cos(mk * 2 * Math.PI)) / 2); }
   if (['repos', 'pret', 'tient', 'place', 'etire'].includes(S.v)) {
     const r = (S.fin - Date.now()) / 1000, n = Math.max(0, Math.ceil(r));
     if (S.v === 'repos') { document.querySelectorAll('.repos .n').forEach((x) => { if (x.textContent !== String(n)) x.textContent = n; }); const g = $('#fond'); if (g) g.style.clipPath = `inset(${Math.min(100, Math.max(0, r / S.r * 100)).toFixed(1)}% 0 0 0)`; }
@@ -347,10 +381,11 @@ function dessine() {
   if (!pret) return; attente = false;
   if (!D.reglages?.fait && V.v !== 'debut') V = { v: 'debut' };
   const [on, h, large] = (P[V.v] || P.jour)(), f = feuille(), foc = document.activeElement?.dataset?.a ? [document.activeElement.dataset.a, document.activeElement.dataset.v] : null;
-  const pg = V.v === 'seance' && S ? (S.v === 'fin' ? 'fin' : 'exo') : V.v, ici = V.v === 'plats' || V.v === 'gout' || V.v === 'plat' && V.id ? 'plats' : V.v === 'heures' ? '' : on;
+  const pg = V.v === 'seance' && S ? (S.v === 'fin' ? 'fin' : 'exo') : V.v, ici = V.v === 'plats' || V.v === 'gout' || V.v === 'plat' && V.id ? 'plats' : ['heures', 'son'].includes(V.v) ? '' : on;
   app.className = (V.v === 'debut' ? 'debut ' : '') + (large ? 'large' : '') + (ordi() ? ` o-${pg}` + (/geant">\d\d:/.test(h) ? ' hm' : '') + (h.includes('plat soir') ? ' o-soir' : '') : '');
   app.innerHTML = `<main>${h}</main>${on ? nav(ordi() ? ici : on) : ''}${f ? `<div class="feuille" role="dialog" aria-modal="true"><div>${f}</div></div>` : ''}`;
   if (foc) [...app.querySelectorAll('[data-a]')].find((b) => b.dataset.a === foc[0] && b.dataset.v === foc[1])?.focus({ preventScroll: true });
+  if (V.v === 'seance' && !S) cadre();
   rythme(); if (S && V.v === 'seance') { av = performance.now(); tourne(); }
 }
 const douce = () => { if (app.contains(document.activeElement) && document.activeElement.matches('input')) attente = true; else if (!(S && V.v === 'seance')) dessine(); };
@@ -384,11 +419,11 @@ const X = {
   heure: (v) => { const [k, d] = v.split('|'); modif('reglages', (o) => { o[k] = Math.max(300, Math.min(960, (k === 'pdt' ? petitDej(1) : R()[k]) + +d)); }); dessine(); },
   nb: (d) => { modif('reglages', (o) => { o.n = Math.max(1, Math.min(5, R().n + +d)); }); dessine(); }, debut: () => { Q = null; va('debut'); },
   q: (v) => { const [k, x] = v.split('|'); if (k === 'n') Q.n = Math.max(1, Math.min(5, Q.n + +x)); else if (k === 'niv') Q.niv = +x; else if (k === 'lieu') Q.lieu = x; else if (k === 'e') { if (Q.e === 3 && +x > 0) { modif('reglages', (o) => { if (o.niv !== Q.niv) o.prog = {}; Object.assign(o, { obj: Q.obj, n: Q.n, niv: Q.niv, mat: Q.mat, lieu: Q.lieu, fait: 1 }); if (!o.depuis) { o.depuis = auj(); o.depuisM = mnt(); } }); Q = null; V = { v: 'jour' }; pile.length = 0; } else Q.e += +x; scrollTo(0, 0); } else { const y = k === 'obj' ? +x : x; Q[k] = Q[k].includes(y) ? Q[k].filter((z) => z !== y) : [...Q[k], y]; } dessine(); },
-  seance: (k) => { pile.push(V); V = { v: 'seance', k }; dessine(); scrollTo(0, 0); }, type: (j) => { V.j = +j; dessine(); },
-  son: (v) => { modif('reglages', (o) => { o.son = v; }); ouvreSon(); dessine(); if (v !== 'moi') { RYTHME.regle(son, { style: v, niv: 2, exo: 0, fin: 0 }); essaiSon = setTimeout(() => { RYTHME.regle(null); dortSon(); }, 5000); } },
-  muet: () => { S.muet = !S.muet; dessine(); },
-  go: (j) => { ouvreSon(); try { navigator.wakeLock?.request('screen').then((w) => { veille = w; }, () => {}); } catch {} S = { v: 'exo', j: +j, l: exosPour(+j, R()), i: 0, n: 0, faites: 0, t: enTours(R()), g: CHAUFFE }; etire(0); scrollTo(0, 0); },
-  exo: (d) => bouge(+d), passe: () => etire(S.k + 1), finetire: finit, serie: suiteSerie, reprend: () => { S.v = 'exo'; dessine(); },
+  seance: (k) => { pile.push(V); V = { v: 'seance', k }; dessine(); scrollTo(0, 0); },
+  musique: () => { const v = !musique(); modif('reglages', (o) => { o.musique = v; }); ouvreSon(); dessine(); if (v) { RYTHME.regle(son, { style: auHasard(), niv: 2, exo: 0, fin: 0 }); essaiSon = setTimeout(() => { RYTHME.regle(null); dortSon(); }, 5000); } },
+  voix: () => { const v = !voix(); modif('reglages', (o) => { o.voix = v; }); dessine(); if (v) VOIX.dis(MOTS[0]); },
+  go: (j) => { S = { v: 'exo', j: +j, l: exosPour(+j, R()), i: 0, n: 0, faites: 0, t: enTours(R()), g: CHAUFFE, style: auHasard() }; ouvreSon(); try { navigator.wakeLock?.request('screen').then((w) => { veille = w; }, () => {}); } catch {} etire(0); scrollTo(0, 0); },
+  exo: recule, passe: () => etire(S.k + 1), finetire: finit, serie: suiteSerie, reprend: () => { S.v = 'exo'; dessine(); },
   temps: () => { if (S.v === 'pret') S.v = 'exo'; else if (S.v === 'tient') { S.reste = Math.max(1, Math.ceil((S.fin - Date.now()) / 1000)); S.v = 'pause'; } else if (S.v === 'pause') { S.fin = Date.now() + S.reste * 1000; S.v = 'tient'; } else { S.v = 'pret'; S.fin = Date.now() + 3000; } dessine(); },
   stop: () => { F = { t: 'oui', q: 'Arrêter la séance ?', b: 'Arrêter', f: () => { S = null; } }; dessine(); }, avis: (a) => { if (S?.v !== 'fin') return; const x = apres(S.j, R(), Object.keys(S.c || {}).filter((p) => S.c[p] >= series()), +a), t = { 0: 'Plus doux la prochaine fois', 2: 'Un peu plus la prochaine fois' }[a]; modif('reglages', (o) => { o.prog = x.prog; o.kg = x.kg; }); X.finseance(); if (t) note(t); }, finseance: () => { S = null; pile.length = 0; V = { v: 'jour' }; dessine(); scrollTo(0, 0); },
   kg: (v) => { const [id, d] = v.split('|'); modif('reglages', (o) => { o.kg = { ...(o.kg || {}), [id]: Math.max(kgPas(id), Math.min(KGM[id] ? 200 : 40, kgDe(id, o) + d * kgPas(id))) }; }); dessine(); },
