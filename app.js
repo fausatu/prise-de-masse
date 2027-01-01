@@ -213,7 +213,7 @@ P.heures = () => {
 
 P.son = () => ['jour', `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1>Musique et voix</h1></div><div class="raps">${[['musique', 'Musique', musique(), musique() ? 'Afro et club, au hasard' : 'Tu mets la tienne'], ['voix', 'Voix', voix(), "Elle te guide et t'encourage"]].map(([a, t, on, p]) => `<button class="reg" role="switch" aria-checked="${on}" data-a="${a}"><div><h3>${t}</h3><p>${p}</p></div><span class="inter"></span></button>`).join('')}</div>`];
 /* rappels : l'app calcule les 3 prochaines semaines, le serveur les envoie même quand elle est fermée */
-const RAP = [['pd', 'Petit déj'], ['dej', 'Déjeuner'], ['grig', 'Je grignote'], ['seance', 'Séance'], ['din', 'Dîner'], ['photo', 'Ma photo'], ['relance', 'Me relancer']];
+const RAP = [['pd', 'Petit déj'], ['dej', 'Déjeuner'], ['grig', 'Je grignote'], ['seance', 'Séance'], ['din', 'Dîner'], ['photo', 'Ma photo'], ['point', 'Courses'], ['relance', 'Me relancer']];
 const rap = (k) => (R().rap || {})[k] !== false;
 let etatR = null, motR = '', tR;
 const vaR = () => B.rappels.etat().then((e) => { etatR = e; if (V.v === 'rappels') dessine(); });
@@ -232,6 +232,7 @@ function prochains() {
       if (rap(s)) pose(s, k, h, NS[s], r.p.n, li);
       if (rap(s) && rap('relance') && s !== 'grig') pose('re-' + s, k, h + 30, 'Tu as mangé ?', r.p.n, li);
     }
+    if (rap('point') && jour(k).getDay() === 0 && COU().point !== k) pose('point', k, 690, 'Il te reste quoi ?', 'Pour tes courses', 'v=point');
     if (rap('seance') && sc != null && !fini) pose('seance', k, heureS(k) - 15, 'Séance dans 15 minutes', programme(R())[sc][0], 'v=seance');
   }
   if (rap('photo')) { const p = photos(), d = p.length ? plusJ(p[p.length - 1].d, 14) : [...Array(7)].map((_, i) => plusJ(auj(), i)).find((k) => jour(k).getDay() === 0); if (d) pose('photo', d < auj() ? auj() : d, 660, 'Ma photo', '', 'v=prendre'); }
@@ -239,8 +240,8 @@ function prochains() {
 }
 let derR = '';
 const rappelle = () => { clearTimeout(tR); tR = setTimeout(async () => { if (!pret || !D.reglages?.fait) return; try { const l = prochains(), sig = JSON.stringify(l); if (sig === derR) return; await B.rappels.pose(l); derR = sig; } catch (e) { console.error(e); } }, 1500); };
-// Une notif touchée ouvre directement le repas, la séance ou la photo
-const ouvre = (l) => { const q = new URLSearchParams(String(l).split('?')[1] || ''), k = q.get('k'), s = q.get('s'), v = q.get('v'); if (S) return; if (/^\d{4}-\d\d-\d\d$/.test(k || '') && NS[s]) { pile.length = 0; pile.push({ v: 'jour' }); V = { v: 'plat', k, s }; } else if (v === 'seance' || v === 'prendre') { pile.length = 0; pile.push({ v: 'jour' }); V = { v }; } else return; if (pret) dessine(); };
+// Une notif touchée ouvre directement le repas, la séance, la photo ou le point des courses
+const ouvre = (l) => { const q = new URLSearchParams(String(l).split('?')[1] || ''), k = q.get('k'), s = q.get('s'), v = q.get('v'); if (S) return; if (/^\d{4}-\d\d-\d\d$/.test(k || '') && NS[s]) { pile.length = 0; pile.push({ v: 'jour' }); V = { v: 'plat', k, s }; } else if (['seance', 'prendre', 'point'].includes(v)) { pile.length = 0; pile.push({ v: 'jour' }); V = { v }; } else return; if (pret) dessine(); };
 navigator.serviceWorker?.addEventListener('message', (e) => e.data?.lien && ouvre(e.data.lien));
 
 /* séance en cours */
@@ -408,11 +409,20 @@ P.semaine = () => {
 };
 
 /* courses : ce qu'il faut pour aujourd'hui et les 2 jours suivants */
-const COU = () => ({ c: {}, stock: {}, achats: {}, plus: {}, ...lis('courses') });
+const COU = () => ({ c: {}, stock: {}, achats: {}, plus: {}, reste: {}, ...lis('courses') });
+const besoins = (n) => {
+  const b = new Set();
+  for (let i = 0; i < n; i++) { const k = plusJ(auj(), i); for (const s of ['pd', 'dej', 'grig', 'din']) { const r = repas(k, s); if (r.ok || r.non || r.p.id === 'cmd') continue; for (const g of r.p.i) b.add(g); } }
+  return [...b];
+};
+// Chez moi : payé il y a moins longtemps que sa durée estimée, ou confirmé au dernier point (`reste` : jusqu'à quelle date)
+const tientJ = (g) => ING[g]?.[2] || 7;
+const chezMoi = (g, c) => { const d = c.stock[g]; return !!d && ecart(d, auj()) < tientJ(g) || (c.reste[g] || '') > auj(); };
+// Le point rapide : ce qu'il reste vraiment. Sur téléphone, il s'ouvre par une notif, le dimanche à 11 h 30, sans bouton. Sur ordi, pas de notif : une case dans Courses, du dimanche jusqu'à ce qu'il soit fait. On demande ce que l'app croit encore là et ce qui servira d'ici le prochain point
+const POINT = 7, pointDu = () => (COU().point || '') < plusJ(auj(), -jour(auj()).getDay());
+const aVoir = () => { const c = COU(), la = [...new Set([...Object.keys(c.stock), ...Object.keys(c.reste)])].filter((g) => chezMoi(g, c)); return [...new Set([...la, ...besoins(POINT + 2)])]; };
 function liste() {
-  const c = COU(), b = new Set();
-  for (let i = 0; i < 3; i++) { const k = plusJ(auj(), i); for (const s of ['pd', 'dej', 'grig', 'din']) { const r = repas(k, s); if (r.ok || r.non || r.p.id === 'cmd') continue; for (const g of r.p.i) b.add(g); } }
-  const l = [...b].filter((g) => { const d = c.stock[g]; return !d || ecart(d, auj()) >= (ING[g]?.[2] || 7); }).map((g) => ({ g, n: ING[g]?.[0] || g, p: ING[g]?.[1] || 0, ac: ING[g]?.[3], x: !!c.c[g] }));
+  const c = COU(), l = besoins(3).filter((g) => !chezMoi(g, c)).map((g) => ({ g, n: ING[g]?.[0] || g, p: ING[g]?.[1] || 0, ac: ING[g]?.[3], x: !!c.c[g] }));
   // Budget lu dans l'app budget. On retire les courses payées ici qui ne sont pas encore parties.
   const mois = auj().slice(0, 7), b0 = D.budget?.m === mois ? D.budget : null, dep = Object.values(c.achats).filter((a) => a.d.startsWith(mois) && !a.e).reduce((a, x) => a + x.t, 0);
   const bud = b0 ? { r: b0.reste - dep, sur: b0.sur } : null;
@@ -420,7 +430,14 @@ function liste() {
 }
 P.courses = () => {
   const { l, bud, tot, pris } = liste(), r = bud?.r;
-  return ['courses', `<div class="duree"><p class="geant">${tot.toFixed(2).replace('.', ',')}</p><p class="unite">euros</p></div><div class="infos">${bud ? `<div class="barre" role="img" aria-label="Ce qu'il reste du budget courses"><i style="width:${Math.max(0, Math.min(100, r / (bud.sur || 1) * 100))}%"></i></div><p>${r >= 0 ? 'Il te reste ' + eur(r) + ' sur ' + eur(bud.sur) : 'Tu as dépassé de ' + eur(-r)}</p>` : ''}<p class="petit">Prix estimés, pour 3 jours</p></div><div class="achats">${l.length ? `<button class="achat tout" data-a="toutcoche" aria-label="Tout cocher" aria-pressed="${pris.length === l.length}"><div><h3>Tout</h3></div><span>${pris.length} sur ${l.length}</span><span class="c">${trait(IC.ok, 20, 3.4)}</span></button>` + l.map((x) => `<button class="achat" data-a="coche" data-v="${esc(x.g)}" aria-pressed="${x.x}">${ING[x.g] ? `<img src="img/i-${x.g}.jpg" alt="">` : `<img src="${ASSIETTE}" alt="">`}<div><h3>${esc(x.n)}</h3></div>${x.p ? `<span>${x.ac ? '~' : ''}${eur(x.p)}</span>` : ''}<span class="c">${trait(IC.ok, 20, 3.4)}</span></button>`).join('') : '<div class="vide"><h2>Tu as tout</h2></div>'}</div>${l.length ? `<div class="boutons">${bt('Payer', 'payer', '', 'fort', pris.length ? '' : 'disabled')}</div>` : ''}`];
+  return ['courses', `<div class="duree"><p class="geant">${tot.toFixed(2).replace('.', ',')}</p><p class="unite">euros</p></div><div class="infos">${bud ? `<div class="barre" role="img" aria-label="Ce qu'il reste du budget courses"><i style="width:${Math.max(0, Math.min(100, r / (bud.sur || 1) * 100))}%"></i></div><p>${r >= 0 ? 'Il te reste ' + eur(r) + ' sur ' + eur(bud.sur) : 'Tu as dépassé de ' + eur(-r)}</p>` : ''}<p class="petit">Prix estimés, pour 3 jours</p></div><div class="achats">${ordi() && pointDu() ? `<button class="achat point" data-a="va" data-v="point"><div><h3>Il te reste quoi ?</h3><p>Le point de la semaine</p></div>${trait(IC.droite)}</button>` : ''}${l.length ? `<button class="achat tout" data-a="toutcoche" aria-label="Tout cocher" aria-pressed="${pris.length === l.length}"><div><h3>Tout</h3></div><span>${pris.length} sur ${l.length}</span><span class="c">${trait(IC.ok, 20, 3.4)}</span></button>` + l.map((x) => `<button class="achat" data-a="coche" data-v="${esc(x.g)}" aria-pressed="${x.x}">${ING[x.g] ? `<img src="img/i-${x.g}.jpg" alt="">` : `<img src="${ASSIETTE}" alt="">`}<div><h3>${esc(x.n)}</h3></div>${x.p ? `<span>${x.ac ? '~' : ''}${eur(x.p)}</span>` : ''}<span class="c">${trait(IC.ok, 20, 3.4)}</span></button>`).join('') : '<div class="vide"><h2>Tu as tout</h2></div>'}</div>${l.length ? `<div class="boutons">${bt('Payer', 'payer', '', 'fort', pris.length ? '' : 'disabled')}</div>` : ''}`];
+};
+
+// Rien n'est coché d'avance. Ce qui n'est pas choisi est fini, et revient dans la liste si un repas en a besoin
+P.point = () => {
+  if (!V.l && COU().point === auj()) { V = { v: 'courses' }; return P.courses(); } // déjà fait aujourd'hui
+  const l = V.l = V.l || aVoir(), x = V.x = V.x || [];
+  return ['courses', `<div class="tete">${rond('gauche', 'retour', 'Retour')}<h1>Il te reste quoi ?</h1></div><div class="achats reste">${l.map((g) => `<button class="tuile" data-a="reste" data-v="${esc(g)}" aria-pressed="${x.includes(g)}"><img src="${ING[g] ? `img/i-${g}.jpg` : ASSIETTE}" alt=""><span class="c">${trait(IC.ok, 18, 3.4)}</span><h3>${esc(ING[g]?.[0] || g)}</h3></button>`).join('')}</div><div class="boutons">${bt(x.length ? "C'est tout" : 'Plus rien', 'pointe', '', x.length ? 'fort' : '')}</div>`];
 };
 
 /* photos */
@@ -556,8 +573,18 @@ const X = {
   kg: (v) => { const [id, d] = v.split('|'); modif('reglages', (o) => { o.kg = { ...(o.kg || {}), [id]: Math.max(kgPas(id), Math.min(KGM[id] ? 200 : 40, kgDe(id, o) + d * kgPas(id))) }; }); dessine(); },
   sem: (d) => { V = { v: 'semaine', d: (V.d || 0) + +d }; dessine(); }, unjour: (k) => va('jour', k === auj() ? {} : { k }),
   coche: (g) => { modif('courses', (o) => { o.c = o.c || {}; if (o.c[g]) delete o.c[g]; else o.c[g] = 1; }); dessine(); }, toutcoche: () => { const { l, pris } = liste(), non = pris.length === l.length; modif('courses', (o) => { o.c = o.c || {}; l.forEach((x) => { if (non) delete o.c[x.g]; else o.c[x.g] = 1; }); }); dessine(); },
+  reste: (g) => { V.x = V.x.includes(g) ? V.x.filter((y) => y !== g) : [...V.x, g]; dessine(); },
+  pointe: () => {
+    const { l, x } = V, f = () => { modif('courses', (o) => {
+      const c = { c: {}, stock: {}, reste: {}, ...o };
+      // Confirmé : compté chez moi jusqu'au prochain point, moins longtemps pour le frais. Une date d'achat plus longue reste valable
+      l.forEach((g) => { if (x.includes(g)) { c.reste[g] = plusJ(auj(), Math.min(POINT, tientJ(g))); delete c.c[g]; } else { delete c.stock[g]; delete c.reste[g]; } });
+      Object.assign(o, c, { point: auj() });
+    }); pile.length = 0; V = { v: 'courses' }; scrollTo(0, 0); note('Liste à jour'); };
+    if (x.length) { f(); dessine(); } else { F = { t: 'oui', q: 'Il ne te reste rien ?', b: 'Plus rien', f }; dessine(); }
+  },
   payer: () => { F = { t: 'payer', val: liste().pris.reduce((a, x) => a + x.p, 0).toFixed(2).replace('.', ',') }; dessine(); $('#paye').select(); },
-  paye: () => { const t = parseFloat(String(F.val).replace(',', '.')); if (!(t >= 0 && t < 1000)) return note('Écris un montant, par exemple 12,50'); const l = liste().pris; modif('courses', (o) => { o.stock = o.stock || {}; o.achats = o.achats || {}; l.forEach((x) => { o.stock[x.g] = auj(); }); o.c = {}; o.achats['a' + Date.now()] = { d: auj(), t: Math.round(t * 100) / 100 }; }); F = null; dessine(); relie(); },
+  paye: () => { const t = parseFloat(String(F.val).replace(',', '.')); if (!(t >= 0 && t < 1000)) return note('Écris un montant, par exemple 12,50'); const l = liste().pris; modif('courses', (o) => { o.stock = o.stock || {}; o.achats = o.achats || {}; l.forEach((x) => { o.stock[x.g] = auj(); if (o.reste) delete o.reste[x.g]; }); o.c = {}; o.achats['a' + Date.now()] = { d: auj(), t: Math.round(t * 100) / 100 }; }); F = null; dessine(); relie(); },
   ouvrePhoto: (k) => va('laphoto', { p: k }), compare: (k) => va('compare', { p: k }), photo: (k) => { V.p = k; dessine(); }, photographie: () => { pour = 'moi'; $('#fichier').click(); },
   suppPhoto: (k) => { F = { t: 'oui', q: 'Supprimer cette photo ?', b: 'Supprimer', f: () => { const id = D[k]?.id; garde(k, null); V = { v: 'photos' }; if (id) assets?.delete(id).catch(() => {}); } }; dessine(); },
   ajout: () => { F = { t: 'ajout' }; A = { n: '', m: '', i: '', s: 'r' }; dessine(); }, amom: (v) => { A.s = v; dessine(); }, aphoto: () => { pour = 'plat'; $('#fichier').click(); },

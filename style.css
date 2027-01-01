@@ -229,6 +229,15 @@ details { color: var(--fonte); font-size: 15px; } summary { min-height: 44px; cu
   #app main > :is(.sem, .achats) { position: relative; display: grid; align-content: start; flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -20px; padding: 0 20px 8px; scrollbar-width: none; } .achats { gap: 14px; }
   #app main > .achats + .boutons { padding-bottom: 8px; }
 }
-/* Courses : la ligne « Tout » reste en haut de la liste */
+/* Courses : la ligne « Tout » reste en haut de la liste. Le point rapide, ouvert par une notif sur téléphone, par une case sur ordi */
 .achat.tout { position: sticky; top: 0; z-index: 1; min-height: 58px; padding: 10px 8px 10px 16px; background: var(--nuit); box-shadow: inset 0 0 0 2px var(--gris); opacity: 1; } .achat.tout > span:not(.c) { color: var(--fonte); }
-@media (min-width: 1000px) { .achat.tout { position: static; grid-column: 1 / -1; padding: 12px 12px 12px 20px; } }
+.reste .c { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--gris); display: grid; place-items: center; color: transparent; }
+#app .reste { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: max-content; gap: 8px; align-content: start; } #app .reste .tuile { display: flex; flex-direction: column; } #app .reste .tuile img { aspect-ratio: 1; filter: brightness(.6) saturate(.8); } #app .reste .tuile h3 { font-size: 17px; white-space: normal; }
+.reste .c { position: absolute; top: 8px; right: 8px; border-color: var(--blanc); } #app .reste [aria-pressed=true] img { filter: none; } .reste [aria-pressed=true]::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--abricot); border-radius: 10px; } .reste [aria-pressed=true] .c { background: var(--abricot); border-color: var(--abricot); color: var(--nuit); }
+@media (max-width: 999px) { #app main:has(> .reste) h1 { font-size: min(40px, 10.2vw); } }
+@media (min-width: 1000px) {
+  .achat.tout { position: static; grid-column: 1 / -1; padding: 12px 12px 12px 20px; } .achat.point + .tout { grid-column: 2 / -1; }
+  .achat.point { box-shadow: inset 0 0 0 2px var(--abricot); padding: 12px 20px; } .achat.point p { color: var(--fonte); } .achat.point svg { color: var(--abricot); }
+  #app.o-point main { grid-template-columns: minmax(0, 1fr) auto !important; grid-template-rows: auto 1fr !important; row-gap: 28px !important; } .o-point main > .tete { grid-column: 1; grid-row: 1; } .o-point main > .boutons { grid-column: 2; grid-row: 1; align-self: center; } .o-point main > .boutons .b { width: 280px; min-height: 62px; }
+  #app.o-point .reste { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; } #app .reste .tuile h3 { font-size: 21px; }
+}
