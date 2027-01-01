@@ -142,7 +142,6 @@ let V = { v: 'jour' }; const pile = [];
 const va = (v, o = {}) => { pile.push(V); if (pile.length > 30) pile.shift(); V = { v, ...o }; dessine(); scrollTo(0, 0); };
 const retourne = () => { V = pile.pop() || { v: 'jour' }; dessine(); scrollTo(0, 0); };
 // Sur ordi, le menu dit déjà le nom de la page
-const titreP = (t) => ordi() ? '' : `<h1>${t}</h1>`;
 const nav = (on) => `<nav aria-label="Pages">${[['jour', 'Jour'], ['seance', 'Séance'], ...(ordi() ? [['plats', 'Plats']] : []), ['semaine', 'Semaine'], ['courses', 'Courses'], ['photos', 'Photos']].map(([v, t]) => `<button data-a="nav" data-v="${v}" ${v === on ? 'aria-current="page"' : ''}>${t}</button>`).join('')}${ordi() ? rond('heure', 'va', 'Mes heures', 'heures') : ''}</nav>`;
 const deuxH = (k) => ordi() ? `<p>${dateC(k)}</p>` : rond('coeur', 'va', 'Mes plats', 'plats') + rond('heure', 'va', 'Mes heures', 'heures');
 // Un repas compte à partir de l'inscription : le premier jour, seulement si son heure n'était pas déjà passée
@@ -401,9 +400,9 @@ const tourne = () => { if (!anim) anim = requestAnimationFrame(boucle); };
 
 P.semaine = () => {
   const l = plusJ(lundi(auj()), 7 * (V.d || 0)), js = [...Array(7)].map((_, i) => plusJ(l, i)), sc = js.filter((k) => seance(k) != null), f = js.filter(faite).length, m = js.reduce((a, k) => a + TROIS.filter((s) => repas(k, s).ok).length, 0);
-  // Le numéro est à côté de chaque jour : en haut, le mois suffit. Sur ordi, le menu dit déjà « Semaine »
+  // Le numéro est à côté de chaque jour : en haut, le mois suffit. Le menu dit déjà « Semaine »
   const mois = [...new Set([js[0], js[6]].map((k) => MS[jour(k).getMonth()]))].join(' et '), mange = m ? m + ' repas mangé' + (m > 1 ? 's' : '') : '', num = (k) => dateC(k).split(' ')[0], fl = rond('gauche', 'sem', 'Semaine précédente', -1) + rond('droite', 'sem', 'Semaine suivante', 1);
-  return ['semaine', `${ordi() ? '' : '<h1>Ma semaine</h1>'}<div class="duree"><p class="geant">${f}</p><p class="unite">${f > 1 ? 'séances faites' : 'séance faite'}<br> sur ${sc.length}</p></div><div class="tete mois"><div><h2>${mois}</h2><p>${mange}</p></div>${fl}</div><div class="sem">${js.map((k) => `<button class="jour ${k === auj() ? 'auj' : ''}" data-a="unjour" data-v="${k}"><span class="d"><h3>${nomJ(k)} <b>${num(k)}</b></h3><p>${maison(k) ? 'À la maison' : 'Retour ' + hm(retour(k))}</p></span>${seance(k) != null ? `<span class="h ${faite(k) ? 'fait' : ''}">${trait(IC.poids, 26, 2.2)}${ordi() ? (faite(k) ? 'Faite' : 'Séance') : ''}</span>` : ''}${TROIS.map((s) => { const r = repas(k, s), non = !r.ok && rate(k, s); return `<span class="im ${non ? 'saut' : ''}">${imR(r.p)}${r.ok ? coche : non ? croix : ''}</span>`; }).join('')}</button>`).join('')}</div>`];
+  return ['semaine', `<div class="duree"><p class="geant">${f}</p><p class="unite">${f > 1 ? 'séances faites' : 'séance faite'}<br> sur ${sc.length}</p></div><div class="tete mois"><div><h2>${mois}</h2><p>${mange}</p></div>${fl}</div><div class="sem">${js.map((k) => `<button class="jour ${k === auj() ? 'auj' : ''}" data-a="unjour" data-v="${k}"><span class="d"><h3>${nomJ(k)} <b>${num(k)}</b></h3><p>${maison(k) ? 'À la maison' : 'Retour ' + hm(retour(k))}</p></span>${seance(k) != null ? `<span class="h ${faite(k) ? 'fait' : ''}">${trait(IC.poids, 26, 2.2)}${ordi() ? (faite(k) ? 'Faite' : 'Séance') : ''}</span>` : ''}${TROIS.map((s) => { const r = repas(k, s), non = !r.ok && rate(k, s); return `<span class="im ${non ? 'saut' : ''}">${imR(r.p)}${r.ok ? coche : non ? croix : ''}</span>`; }).join('')}</button>`).join('')}</div>`];
 };
 
 /* courses : ce qu'il faut pour aujourd'hui et les 2 jours suivants */
@@ -419,7 +418,7 @@ function liste() {
 }
 P.courses = () => {
   const { l, bud, tot, pris } = liste(), r = bud?.r;
-  return ['courses', `${titreP('Courses')}<div class="duree"><p class="geant">${tot.toFixed(2).replace('.', ',')}</p><p class="unite">euros</p></div><div class="infos">${bud ? `<div class="barre" role="img" aria-label="Ce qu'il reste du budget courses"><i style="width:${Math.max(0, Math.min(100, r / (bud.sur || 1) * 100))}%"></i></div><p>${r >= 0 ? 'Il te reste ' + eur(r) + ' sur ' + eur(bud.sur) : 'Tu as dépassé de ' + eur(-r)}</p>` : ''}<p class="petit">Prix estimés, pour 3 jours</p></div><div class="achats">${l.length ? l.map((x) => `<button class="achat" data-a="coche" data-v="${esc(x.g)}" aria-pressed="${x.x}">${ING[x.g] ? `<img src="img/i-${x.g}.jpg" alt="">` : `<img src="${ASSIETTE}" alt="">`}<div><h3>${esc(x.n)}</h3></div>${x.p ? `<span>${x.ac ? '~' : ''}${eur(x.p)}</span>` : ''}<span class="c">${trait(IC.ok, 20, 3.4)}</span></button>`).join('') : '<div class="vide"><h2>Tu as tout</h2></div>'}</div>${l.length ? `<div class="boutons">${pris.length < l.length ? bt('Tout cocher', 'toutcoche') : ''}${bt("J'ai fini", 'payer', '', 'fort', pris.length ? '' : 'disabled')}</div>` : ''}`];
+  return ['courses', `<div class="duree"><p class="geant">${tot.toFixed(2).replace('.', ',')}</p><p class="unite">euros</p></div><div class="infos">${bud ? `<div class="barre" role="img" aria-label="Ce qu'il reste du budget courses"><i style="width:${Math.max(0, Math.min(100, r / (bud.sur || 1) * 100))}%"></i></div><p>${r >= 0 ? 'Il te reste ' + eur(r) + ' sur ' + eur(bud.sur) : 'Tu as dépassé de ' + eur(-r)}</p>` : ''}<p class="petit">Prix estimés, pour 3 jours</p></div><div class="achats">${l.length ? l.map((x) => `<button class="achat" data-a="coche" data-v="${esc(x.g)}" aria-pressed="${x.x}">${ING[x.g] ? `<img src="img/i-${x.g}.jpg" alt="">` : `<img src="${ASSIETTE}" alt="">`}<div><h3>${esc(x.n)}</h3></div>${x.p ? `<span>${x.ac ? '~' : ''}${eur(x.p)}</span>` : ''}<span class="c">${trait(IC.ok, 20, 3.4)}</span></button>`).join('') : '<div class="vide"><h2>Tu as tout</h2></div>'}</div>${l.length ? `<div class="boutons">${pris.length < l.length ? bt('Tout cocher', 'toutcoche') : ''}${bt("J'ai fini", 'payer', '', 'fort', pris.length ? '' : 'disabled')}</div>` : ''}`];
 };
 
 /* photos */
@@ -431,12 +430,12 @@ const dateP = (k) => dateC(k) + (k.slice(0, 4) === auj().slice(0, 4) ? '' : ' ' 
 // Toutes les photos, la plus récente d'abord
 P.photos = () => {
   const l = photos(), a = l[0], z = l[l.length - 1];
-  if (!l.length) return ['photos', `${ordi() ? '<h1>Une photo toutes les 2 semaines</h1><p>Pour voir ton évolution</p>' : '<h1>Photos</h1><p>Une photo toutes les 2 semaines, pour voir ton évolution.</p>'}${sil()}${bt('Prendre ma première photo', 'va', 'prendre', 'fort bphoto" style="flex:none')}`];
+  if (!l.length) return ['photos', `<h1>Une photo toutes les 2 semaines</h1><p>Pour voir ton évolution</p>${sil()}${bt('Prendre ma première photo', 'va', 'prendre', 'fort bphoto" style="flex:none')}`];
   // La case pour prendre la photo n'apparaît que le jour prévu, et reste là tant qu'elle n'est pas prise
   const due = phDue(auj()), nb = l.length + due, base = due ? auj() : z.d, col = nb < 3 ? 3 : 4, cases = due ? `<button class="prise" data-a="photographie">${trait(IC.photo, 44, 1.8)}<span><b>Ma photo</b>Aujourd'hui</span></button>` : '';
   // Sur ordi, la dernière rangée se complète avec les prochaines dates
   const venir = ordi() ? [...Array((col - nb % col) % col)].map((_, i) => `<div class="venir">${sil()}<span><b>${dateP(plusJ(base, 14 * (i + 1)))}</b>${i || due ? 'Ensuite' : 'Prochaine photo'}</span></div>`).join('') : '';
-  return ['photos', `${titreP('Photos')}<div class="duree"><p class="geant">${l.length}</p><p class="unite">photo${l.length > 1 ? 's' : ''}<br><span class="dep">depuis le ${dateP(a.d)}</span></p></div>${venir || due ? '' : `<p class="petit">Prochaine photo le ${dateC(plusJ(z.d, 14))}</p>`}<div class="galerie${col < 4 ? ' peu' : ''}">${cases}${[...l].reverse().map((p) => `<button data-a="ouvrePhoto" data-v="${p.k}">${vueP(p)}<span><b>${dateP(p.d)}</b>${ageP(p, a)}</span></button>`).join('')}${venir}</div>${l.length > 1 ? `<div class="boutons">${bt('Comparer', 'compare', '', 'bphoto')}</div>` : ''}`, 1];
+  return ['photos', `<div class="duree"><p class="geant">${l.length}</p><p class="unite">photo${l.length > 1 ? 's' : ''}<br><span class="dep">depuis le ${dateP(a.d)}</span></p></div>${venir || due ? '' : `<p class="petit">Prochaine photo le ${dateC(plusJ(z.d, 14))}</p>`}<div class="galerie${col < 4 ? ' peu' : ''}">${cases}${[...l].reverse().map((p) => `<button data-a="ouvrePhoto" data-v="${p.k}">${vueP(p)}<span><b>${dateP(p.d)}</b>${ageP(p, a)}</span></button>`).join('')}${venir}</div>${l.length > 1 ? `<div class="boutons">${bt('Comparer', 'compare', '', 'bphoto')}</div>` : ''}`, 1];
 };
 // Une photo en grand, entière. On passe de l'une à l'autre avec les flèches ou en glissant
 P.laphoto = () => {
