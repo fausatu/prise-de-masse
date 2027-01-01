@@ -409,9 +409,9 @@ P.semaine = () => {
 /* courses : ce qu'il faut pour aujourd'hui et les 2 jours suivants */
 const COU = () => ({ c: {}, stock: {}, achats: {}, plus: {}, ...lis('courses') });
 function liste() {
-  const c = COU(), b = {};
-  for (let i = 0; i < 3; i++) { const k = plusJ(auj(), i); for (const s of ['pd', 'dej', 'grig', 'din']) { const r = repas(k, s); if (r.ok || r.non || r.p.id === 'cmd') continue; for (const g of r.p.i) (b[g] = b[g] || []).push(r.p); } }
-  const l = Object.keys(b).filter((g) => { const d = c.stock[g]; return !d || ecart(d, auj()) >= (ING[g]?.[2] || 7); }).map((g) => ({ g, n: ING[g]?.[0] || g, p: ING[g]?.[1] || 0, ac: ING[g]?.[3], pl: b[g], x: !!c.c[g] }));
+  const c = COU(), b = new Set();
+  for (let i = 0; i < 3; i++) { const k = plusJ(auj(), i); for (const s of ['pd', 'dej', 'grig', 'din']) { const r = repas(k, s); if (r.ok || r.non || r.p.id === 'cmd') continue; for (const g of r.p.i) b.add(g); } }
+  const l = [...b].filter((g) => { const d = c.stock[g]; return !d || ecart(d, auj()) >= (ING[g]?.[2] || 7); }).map((g) => ({ g, n: ING[g]?.[0] || g, p: ING[g]?.[1] || 0, ac: ING[g]?.[3], x: !!c.c[g] }));
   // Budget lu dans l'app budget. On retire les courses payées ici qui ne sont pas encore parties.
   const mois = auj().slice(0, 7), b0 = D.budget?.m === mois ? D.budget : null, dep = Object.values(c.achats).filter((a) => a.d.startsWith(mois) && !a.e).reduce((a, x) => a + x.t, 0);
   const bud = b0 ? { r: b0.reste - dep, sur: b0.sur } : null;
@@ -419,7 +419,7 @@ function liste() {
 }
 P.courses = () => {
   const { l, bud, tot, pris } = liste(), r = bud?.r;
-  return ['courses', `${titreP('Courses')}<div class="duree"><p class="geant">${tot.toFixed(2).replace('.', ',')}</p><p class="unite">euros</p></div><div class="infos">${bud ? `<div class="barre" role="img" aria-label="Ce qu'il reste du budget courses"><i style="width:${Math.max(0, Math.min(100, r / (bud.sur || 1) * 100))}%"></i></div><p>${r >= 0 ? 'Il te reste ' + eur(r) + ' sur ' + eur(bud.sur) : 'Tu as dépassé de ' + eur(-r)}</p>` : ''}<p class="petit">Prix estimés, pour 3 jours</p></div><div class="achats">${l.length ? l.map((x) => `<button class="achat" data-a="coche" data-v="${esc(x.g)}" aria-pressed="${x.x}">${ING[x.g] ? `<img src="img/i-${x.g}.jpg" alt="">` : `<img src="${ASSIETTE}" alt="">`}<div><h3>${esc(x.n)}</h3><p>${esc([...new Set(x.pl.map((p) => p.n))].slice(0, 2).join(', '))}</p></div>${x.p ? `<span>${x.ac ? '~' : ''}${eur(x.p)}</span>` : ''}<span class="c">${trait(IC.ok, 20, 3.4)}</span></button>`).join('') : '<div class="vide"><h2>Tu as tout</h2></div>'}</div>${l.length ? `<div class="boutons">${pris.length < l.length ? bt('Tout cocher', 'toutcoche') : ''}${bt("J'ai fini", 'payer', '', 'fort', pris.length ? '' : 'disabled')}</div>` : ''}`];
+  return ['courses', `${titreP('Courses')}<div class="duree"><p class="geant">${tot.toFixed(2).replace('.', ',')}</p><p class="unite">euros</p></div><div class="infos">${bud ? `<div class="barre" role="img" aria-label="Ce qu'il reste du budget courses"><i style="width:${Math.max(0, Math.min(100, r / (bud.sur || 1) * 100))}%"></i></div><p>${r >= 0 ? 'Il te reste ' + eur(r) + ' sur ' + eur(bud.sur) : 'Tu as dépassé de ' + eur(-r)}</p>` : ''}<p class="petit">Prix estimés, pour 3 jours</p></div><div class="achats">${l.length ? l.map((x) => `<button class="achat" data-a="coche" data-v="${esc(x.g)}" aria-pressed="${x.x}">${ING[x.g] ? `<img src="img/i-${x.g}.jpg" alt="">` : `<img src="${ASSIETTE}" alt="">`}<div><h3>${esc(x.n)}</h3></div>${x.p ? `<span>${x.ac ? '~' : ''}${eur(x.p)}</span>` : ''}<span class="c">${trait(IC.ok, 20, 3.4)}</span></button>`).join('') : '<div class="vide"><h2>Tu as tout</h2></div>'}</div>${l.length ? `<div class="boutons">${pris.length < l.length ? bt('Tout cocher', 'toutcoche') : ''}${bt("J'ai fini", 'payer', '', 'fort', pris.length ? '' : 'disabled')}</div>` : ''}`];
 };
 
 /* photos */
