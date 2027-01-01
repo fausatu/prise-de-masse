@@ -481,14 +481,23 @@ const feuille = () => {
 };
 
 /* ---------- affichage ---------- */
-let attente = false;
+let attente = false, vue = null;
+// Sur téléphone, seule la liste défile dans Semaine et Courses : elle reste où on l'a laissée, et aujourd'hui se voit en arrivant
+const defile = () => app.querySelector('.sem, .achats');
+function replace() {
+  const l = defile(); vue = l && V; if (!l) return;
+  const a = l.querySelector('.auj');
+  l.scrollTop = V.y ?? (a ? a.offsetTop + a.offsetHeight - l.clientHeight : 0);
+}
 function dessine() {
   if (!pret) return; attente = false;
+  if (vue) { const l = defile(); if (l) vue.y = l.scrollTop; }
   if (!D.reglages?.fait && V.v !== 'debut') V = { v: 'debut' };
   const [on, h, large] = (P[V.v] || P.jour)(), f = feuille(), foc = document.activeElement?.dataset?.a ? [document.activeElement.dataset.a, document.activeElement.dataset.v] : null;
   const pg = V.v === 'seance' && S ? (S.v === 'fin' ? 'fin' : 'exo') : V.v, ici = V.v === 'plats' || V.v === 'gout' || V.v === 'plat' && V.id ? 'plats' : ['heures', 'son'].includes(V.v) ? '' : on;
   app.className = (V.v === 'debut' ? 'debut ' : '') + (large ? 'large' : '') + (ordi() ? ` o-${pg}` + (/geant">\d\d:/.test(h) ? ' hm' : '') + (h.includes('plat soir') ? ' o-soir' : '') : '');
   app.innerHTML = `<main>${h}</main>${on ? nav(ordi() ? ici : on) : ''}${f ? `<div class="feuille" role="dialog" aria-modal="true"><div>${f}</div></div>` : ''}`;
+  replace();
   if (foc) [...app.querySelectorAll('[data-a]')].find((b) => b.dataset.a === foc[0] && b.dataset.v === foc[1])?.focus({ preventScroll: true });
   if (V.v === 'seance' && !S) cadre();
   if (S) charge3(); eveille(); gardeSeance(); rythme(); if (S && V.v === 'seance') { av = performance.now(); tourne(); }
@@ -543,7 +552,7 @@ const X = {
   temps: () => { if (S.v === 'pret') S.v = 'exo'; else if (S.v === 'tient') { S.reste = Math.max(1, Math.ceil((S.fin - Date.now()) / 1000)); S.v = 'pause'; } else if (S.v === 'pause') { S.fin = Date.now() + S.reste * 1000; S.v = 'tient'; } else { S.v = 'pret'; S.fin = Date.now() + 3000; } dessine(); },
   stop: () => { F = { t: 'oui', q: 'Arrêter la séance ?', b: 'Arrêter', f: () => { S = null; } }; dessine(); }, avis: (a) => { if (S?.v !== 'fin') return; const x = apres(S.j, R(), Object.keys(S.c || {}).filter((p) => S.c[p] >= series()), +a), t = { 0: 'Plus doux la prochaine fois', 2: 'Un peu plus la prochaine fois' }[a]; modif('reglages', (o) => { o.prog = x.prog; o.kg = x.kg; }); X.finseance(); if (t) note(t); }, finseance: () => { S = null; pile.length = 0; V = { v: 'jour' }; dessine(); scrollTo(0, 0); },
   kg: (v) => { const [id, d] = v.split('|'); modif('reglages', (o) => { o.kg = { ...(o.kg || {}), [id]: Math.max(kgPas(id), Math.min(KGM[id] ? 200 : 40, kgDe(id, o) + d * kgPas(id))) }; }); dessine(); },
-  sem: (d) => { V.d = (V.d || 0) + +d; dessine(); }, unjour: (k) => va('jour', k === auj() ? {} : { k }),
+  sem: (d) => { V = { v: 'semaine', d: (V.d || 0) + +d }; dessine(); }, unjour: (k) => va('jour', k === auj() ? {} : { k }),
   coche: (g) => { modif('courses', (o) => { o.c = o.c || {}; if (o.c[g]) delete o.c[g]; else o.c[g] = 1; }); dessine(); }, toutcoche: () => { const l = liste().l; modif('courses', (o) => { o.c = o.c || {}; l.forEach((x) => { o.c[x.g] = 1; }); }); dessine(); },
   payer: () => { F = { t: 'payer', val: liste().pris.reduce((a, x) => a + x.p, 0).toFixed(2).replace('.', ',') }; dessine(); $('#paye').select(); },
   paye: () => { const t = parseFloat(String(F.val).replace(',', '.')); if (!(t >= 0 && t < 1000)) return note('Écris un montant, par exemple 12,50'); const l = liste().pris; modif('courses', (o) => { o.stock = o.stock || {}; o.achats = o.achats || {}; l.forEach((x) => { o.stock[x.g] = auj(); }); o.c = {}; o.achats['a' + Date.now()] = { d: auj(), t: Math.round(t * 100) / 100 }; }); F = null; dessine(); relie(); },
