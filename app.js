@@ -39,7 +39,7 @@ async function vide(id) {
 }
 function garde(id, v) {
   if (v === null) delete D[id]; else D[id] = JSON.parse(JSON.stringify(v));
-  cache.k = '';
+  cache.k = ''; cache.sem = {};
   file[id] = v === null ? null : D[id]; vide(id); if (id !== 'budget') rappelle();
 }
 const modif = (id, f) => { const o = JSON.parse(JSON.stringify(lis(id))); f(o); garde(id, o); };
@@ -67,7 +67,7 @@ const maxi = (k, s) => s === 'pd' ? (maison(k) ? 999 : 10) : s === 'grig' ? 999 
 const PRINC = ['poulet', 'poisson', 'hache', 'steak', 'thon', 'lentilles', 'chiches', 'rouges', 'oeufs'], FEC = ['riz', 'pates', 'frites', 'plantain', 'semoule', 'pain'];
 const pareil = (a, b) => { const x = (l) => l.some((g) => a.i.includes(g) && b.i.includes(g)); return (a.id === b.id ? 9 : 0) + (x(PRINC) ? 2 : 0) + (x(FEC) ? 1 : 0); };
 // Le menu avance jour après jour depuis une date fixe : il évite les plats des derniers repas
-const DEBUT = '2026-12-28', cache = { k: '', j: [] };
+const DEBUT = '2026-12-28', cache = { k: '', j: [], sem: {} };
 function menu(k) {
   const n = Math.max(0, ecart(DEBUT, k)), sig = JSON.stringify([R().st, veut(TROISF), veut(VARIE), perso().map((p) => [p.id, p.s, p.m, p.i])]);
   if (cache.k !== sig) { cache.k = sig; cache.j = []; cache.vu = {}; cache.der = []; }
@@ -109,15 +109,26 @@ const poseRepas = (k, s, v) => modif('j-' + k, (o) => { o.m = o.m || {}; o.m[s] 
 
 /* ---------- séances ---------- */
 const series = () => seriesDe(R()), duree = (j) => dureePour(j, R());
+// Les jours de séance d'une semaine, bien espacés. o : jour → séance, suite : la séance qui vient après cette semaine
 function semaine(l) {
-  const js = [...Array(7)].map((_, i) => plusJ(l, i)), n = R().n; let c = js.map((_, i) => i).filter((i) => !tard(js[i])); if (!c.length) return {};
+  if (cache.sem[l]) return cache.sem[l];
+  const js = [...Array(7)].map((_, i) => plusJ(l, i)), n = R().n, { depuis = '' } = R(), o = {}; let c = js.map((_, i) => i).filter((i) => !tard(js[i])), nb = n, x = l > DEBUT ? semaine(plusJ(l, -7)).suite : 0;
+  // Semaine d'inscription : elle part de la première séance faite, sinon du jour d'inscription, avec un nombre de séances selon les jours qui restent.
+  // À espacement égal, le repos passe d'abord avant le lundi suivant, puis après la première séance
+  const debut = js.indexOf(depuis) > 0;
+  if (debut) {
+    const fait = js.findIndex(faite), d = js.indexOf(depuis), de = fait < 0 ? d : fait; nb = Math.ceil(n * (7 - (fait < 0 ? d : Math.min(d, fait))) / 7);
+    c = js.map((_, i) => i).filter((i) => i === fait || i >= de && c.includes(i));
+  } else if (js[6] < depuis) c = [];
   let best = null; const essai = (a, i) => {
-    if (a.length === Math.min(n, c.length)) { const g = a.map((x, z) => (z ? x - a[z - 1] : x + 7 - a[a.length - 1])), s = Math.min(...g) * 10 - g.reduce((q, x) => q + x * x, 0) / 10; if (!best || s > best.s) best = { s, a: [...a] }; return; }
-    for (; i < c.length; i++) essai([...a, c[i]], i + 1);
-  }; essai([], 0);
-  const base = Math.max(0, Math.round(ecart('2026-12-28', l) / 7)) * best.a.length, o = {}; best.a.forEach((i, z) => { o[js[i]] = (base + z) % n; }); return o;
+    if (a.length === Math.min(nb, c.length)) { const g = a.map((y, z) => (z ? y - a[z - 1] : (debut ? 7 : y + 7) - a[a.length - 1])), s = Math.min(...g) * 10 - g.reduce((q, y) => q + y * y, 0) / 10 + (debut ? g[0] / 50 + (g[1] || 0) / 500 : 0); if (!best || s > best.s) best = { s, a: [...a] }; return; }
+    for (; i < (debut && !a.length ? 1 : c.length); i++) essai([...a, c[i]], i + 1);
+  }; if (c.length) essai([], 0);
+  // Chaque séance faite, même un jour sans séance, fait avancer la suite : les jours prévus restent, sans refaire la même
+  js.forEach((k, i) => { if (faite(k)) x = (seance(k) + 1) % n; else if (best?.a.includes(i)) { o[k] = x; x = (x + 1) % n; } });
+  return (cache.sem[l] = { o, suite: x });
 }
-const seance = (k) => { const s = J(k).s; return s ? (s.v === 2 ? s.j : 0) : semaine(lundi(k))[k]; }, faite = (k) => !!J(k).s;
+const seance = (k) => { const s = J(k).s; return s ? (s.v === 2 ? s.j : 0) : semaine(lundi(k)).o[k]; }, faite = (k) => !!J(k).s;
 const heureS = (k) => maison(k) ? 1110 : Math.max(1110, retour(k) + 20);
 const petitDej = (t) => (t ? R().pdt : null) ?? R().pd;
 const heure = (k, s) => s === 'pd' ? petitDej(tard(k)) : s === 'dej' ? R().dej : s === 'grig' ? (maison(k) ? 990 : retour(k) + 10) : seance(k) != null ? heureS(k) + duree(seance(k)) + 5 : maison(k) ? 1170 : retour(k) + 10;
@@ -561,7 +572,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && pr
 ouvre(location.search); if (location.search) history.replaceState(null, '', './');
 B.ecoute((n) => {
   for (const k of new Set([...Object.keys(file), ...Object.keys(enCours).filter((x) => enCours[x])])) { if (k in D) n[k] = D[k]; else delete n[k]; }
-  if (D.budget) n.budget = D.budget; D = n; cache.k = '';
+  if (D.budget) n.budget = D.budget; D = n; cache.k = ''; cache.sem = {};
   if (!pret) { pret = true; reprendSeance(); dessine(); relie(); rappelle(); } else { douce(); rappelle(); }
 }, () => pret && !S && douce());
 B.demarre();
