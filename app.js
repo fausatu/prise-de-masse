@@ -112,21 +112,23 @@ const series = () => seriesDe(R()), duree = (j) => dureePour(j, R());
 // Les jours de séance d'une semaine, bien espacés. o : jour → séance, suite : la séance qui vient après cette semaine
 function semaine(l) {
   if (cache.sem[l]) return cache.sem[l];
-  const js = [...Array(7)].map((_, i) => plusJ(l, i)), n = R().n, { depuis = '' } = R(), o = {}; let c = js.map((_, i) => i).filter((i) => !tard(js[i])), nb = n, x = l > DEBUT ? semaine(plusJ(l, -7)).suite : 0;
-  // Semaine d'inscription : elle part de la première séance faite, sinon du jour d'inscription, avec un nombre de séances selon les jours qui restent.
+  const js = [...Array(7)].map((_, i) => plusJ(l, i)), n = R().n, { depuis = '' } = R(), o = {}; let c = js.map((_, i) => i).filter((i) => !tard(js[i])), { suite: x = 0, repos } = l > DEBUT ? semaine(plusJ(l, -7)) : {};
+  // Semaine d'inscription : elle part de la première séance faite, sinon du jour d'inscription. Le nombre choisi est gardé tant qu'il reste assez de jours, même à la suite.
   // À espacement égal, le repos passe d'abord avant le lundi suivant, puis après la première séance
   const debut = js.indexOf(depuis) > 0;
   if (debut) {
-    const fait = js.findIndex(faite), d = js.indexOf(depuis), de = fait < 0 ? d : fait; nb = Math.ceil(n * (7 - (fait < 0 ? d : Math.min(d, fait))) / 7);
+    const fait = js.findIndex(faite), d = js.indexOf(depuis), de = fait < 0 ? d : fait;
     c = js.map((_, i) => i).filter((i) => i === fait || i >= de && c.includes(i));
   } else if (js[6] < depuis) c = [];
+  // La semaine d'après : lundi libre si l'inscription finit par une séance le dimanche, et jamais trois jours de suite si on peut
+  const libre = repos && c[0] === 0 && c.length > n; if (libre) c = c.slice(1);
   let best = null; const essai = (a, i) => {
-    if (a.length === Math.min(nb, c.length)) { const g = a.map((y, z) => (z ? y - a[z - 1] : (debut ? 7 : y + 7) - a[a.length - 1])), s = Math.min(...g) * 10 - g.reduce((q, y) => q + y * y, 0) / 10 + (debut ? g[0] / 50 + (g[1] || 0) / 500 : 0); if (!best || s > best.s) best = { s, a: [...a] }; return; }
+    if (a.length === Math.min(n, c.length)) { const g = a.map((y, z) => (z ? y - a[z - 1] : (debut || libre ? 7 : y + 7) - a[a.length - 1])).concat(libre ? a[0] + 1 : []), s = Math.min(...g) * 10 - g.reduce((q, y) => q + y * y, 0) / 10 + (debut || libre ? g[0] / 50 + (g[1] || 0) / 500 : 0) - (libre && a.some((y) => a.includes(y + 1) && a.includes(y + 2)) ? 0.5 : 0); if (!best || s > best.s) best = { s, a: [...a] }; return; }
     for (; i < (debut && !a.length ? 1 : c.length); i++) essai([...a, c[i]], i + 1);
   }; if (c.length) essai([], 0);
   // Chaque séance faite, même un jour sans séance, fait avancer la suite : les jours prévus restent, sans refaire la même
   js.forEach((k, i) => { if (faite(k)) x = (seance(k) + 1) % n; else if (best?.a.includes(i)) { o[k] = x; x = (x + 1) % n; } });
-  return (cache.sem[l] = { o, suite: x });
+  return (cache.sem[l] = { o, suite: x, repos: debut && !!best?.a.includes(6) });
 }
 const seance = (k) => { const s = J(k).s; return s ? (s.v === 2 ? s.j : 0) : semaine(lundi(k)).o[k]; }, faite = (k) => !!J(k).s;
 const heureS = (k) => maison(k) ? 1110 : Math.max(1110, retour(k) + 20);
